@@ -20,7 +20,7 @@ Antes de empezar, lee también `TRASPASO.md`: estado actual, decisiones del regl
 | - | - |
 | `apps/lua/Steward/Steward.lua` | Toda la app (unas 5.000 líneas, en secciones numeradas). |
 | `apps/lua/Steward/manifest.ini` | Ventanas de la app y versión. |
-| `apps/lua/Steward/img/` | Íconos claros en 48, 80 y 160 px; `img/oscuro/` son los del estilo oscuro. |
+| `apps/lua/Steward/img/` | Íconos claros en 48, 80 y 160 px; `img/oscuro/` son los del estilo oscuro e `img/resistencia/` los del estilo Resistencia (se generan con `arte/iconos_resistencia.py` a partir de las imágenes con fondo magenta de `arte/iconos_resistencia/`). |
 | `apps/lua/Steward/fonts/` | Fraunces, Inter, Geist Mono, Saira y Barlow Condensed cursiva (licencia OFL), que la app carga con DWrite. Saira está reducida a letras latinas y fijada en tres cortes (normal, seminegrita y ancha negrita) a partir de la fuente variable de Google Fonts. |
 | `apps/lua/Comisario/` | Aviso vacío que reemplaza la app vieja de quien venía de Comisario. Su `Comisario.lua` empieza con `-- STEWARD_STUB`; no borres esa marca, la app la usa para saber que no es la versión vieja. |
 | `servidor/comisario_servidor.lua` | Script online del servidor (versión 1.15). El servidor lo carga desde el gist. |
@@ -41,7 +41,7 @@ python3 test/run_online.py apps/lua/Steward/Steward.lua
 python3 test/run_server.py servidor/comisario_servidor.lua
 ```
 
-En la versión 2.3.0 dan: 508 traducciones sin problemas, 223/223, 21/21 y 42/42. GitHub Actions corre lo mismo en cada push (`.github/workflows/pruebas.yml`). Si agregas o cambias una regla, agrega una prueba que falle sin tu cambio.
+En la versión 2.3.0 dan: 508 traducciones sin problemas, 225/225, 21/21 y 42/42. GitHub Actions corre lo mismo en cada push (`.github/workflows/pruebas.yml`). Si agregas o cambias una regla, agrega una prueba que falle sin tu cambio.
 
 Para revisar el diseño sin abrir el juego:
 

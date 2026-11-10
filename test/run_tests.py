@@ -1615,6 +1615,27 @@ scenario('estilo claro: tarjetas con borde fino, titulos en tipo oracion y sin c
     and h:find('Drive%-through') ~= nil and h:find('SANCION PENDIENTE') ~= nil and not logText():find('ERROR')
 ''')
 
+scenario('resistencia: usa sus propios iconos (img/resistencia) si estan; sin esa carpeta, los oscuros', '''
+  for _, f in ipairs({ 'img/aviso.png', 'img/oscuro/aviso.png' }) do T.files['C:/logs/' .. f] = 'x' end
+  T.files['C:/logs/img/resistencia/aviso.png'] = RES and 'x' or nil
+  T.cfg.hudFixed = true; T.cfg.hudTheme = 4; T.cfg.hudPlace = true
+  T.images = {}; script.fullscreenUI(0.016)
+  local ok = #T.images > 0
+  for _, f in ipairs(T.images) do if not f:find(RES and '/img/resistencia/' or '/img/oscuro/', 1, true) then ok = false end end
+  T.cfg.hudTheme = 3; T.images = {}; script.fullscreenUI(0.016)
+  for _, f in ipairs(T.images) do if f:find('resistencia', 1, true) then ok = false end end
+  return ok and #T.images > 0 and not logText():find('ERROR')
+''', pre='RES = true')
+
+scenario('resistencia sin su carpeta de iconos: sigue con los iconos oscuros', '''
+  for _, f in ipairs({ 'img/aviso.png', 'img/oscuro/aviso.png' }) do T.files['C:/logs/' .. f] = 'x' end
+  T.cfg.hudFixed = true; T.cfg.hudTheme = 4; T.cfg.hudPlace = true
+  T.images = {}; script.fullscreenUI(0.016)
+  local ok = #T.images > 0
+  for _, f in ipairs(T.images) do if not f:find('/img/oscuro/', 1, true) then ok = false end end
+  return ok and not logText():find('ERROR')
+''')
+
 scenario('estilo oscuro: usa los iconos de trazo claro de la carpeta img/oscuro si estan', '''
   for _, f in ipairs({ 'img/aviso.png', 'img/oscuro/aviso.png' }) do T.files['C:/logs/' .. f] = 'x' end
   T.cfg.hudFixed = true; T.cfg.hudTheme = 2; T.cfg.hudPlace = true

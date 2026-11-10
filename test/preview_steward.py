@@ -55,7 +55,7 @@ def make(scene_lua, width, height, placements, bg):
     ui.dwriteDrawText = lambda text, size, p, c: state['ops'].append(('text', text, size, p.x, p.y, col(c), state['bold'], state.get('outline', False)))
     ui.beginOutline = lambda: state.__setitem__('outline', True)
     ui.endOutline = lambda c, *a: state.__setitem__('outline', False)
-    lua.execute("for _, f in ipairs({ 'img/aviso.png', 'img/48/aviso.png', 'img/80/aviso.png', 'img/160/aviso.png', 'img/oscuro/aviso.png', 'fonts/Inter-400.ttf', 'fonts/Fraunces-400.ttf', 'fonts/GeistMono-500.ttf', 'fonts/Saira-400.ttf', 'fonts/Saira-600.ttf', 'fonts/SairaExpanded-700.ttf', 'fonts/BarlowCondensed-500i.ttf', 'fonts/BarlowCondensed-600i.ttf' }) do T.files['C:/logs/' .. f] = 'x' end")
+    lua.execute("for _, f in ipairs({ 'img/aviso.png', 'img/48/aviso.png', 'img/80/aviso.png', 'img/160/aviso.png', 'img/oscuro/aviso.png', 'img/resistencia/aviso.png', 'fonts/Inter-400.ttf', 'fonts/Fraunces-400.ttf', 'fonts/GeistMono-500.ttf', 'fonts/Saira-400.ttf', 'fonts/Saira-600.ttf', 'fonts/SairaExpanded-700.ttf', 'fonts/BarlowCondensed-500i.ttf', 'fonts/BarlowCondensed-600i.ttf' }) do T.files['C:/logs/' .. f] = 'x' end")
     lua.execute(scene_lua)
     img = Image.new('RGBA', (width * SS, height * SS))
     d0 = ImageDraw.Draw(img)

@@ -3464,6 +3464,8 @@ end
 -- Medianoche: el icono va dentro de un pozo oscuro con borde fino, como un icono de app
 function HX.well(x, y, w, h, alpha, color)
   if not HX.dark then return end
+  -- los iconos de Resistencia ya traen su propio bloque: no llevan pozo
+  if HX.theme == 4 and cfg.hudIcons and HX.enduIcons then return end
   local a = alpha or 1
   local r = hs(HX.theme == 4 and 2 or 10)
   ui.drawRectFilled(vec2(x, y), vec2(x + w, y + h), fade(HX.c.well, a), r)
@@ -3546,6 +3548,9 @@ local function iconPath(kind, height)
   -- tema oscuro: iconos con trazo claro (carpeta img/oscuro)
   if HX.darkIcons == nil then HX.darkIcons = io.fileExists(imgDir .. 'oscuro/aviso.png') end
   local base = (HX.dark and HX.darkIcons) and imgDir .. 'oscuro/' or imgDir
+  -- Resistencia: iconos propios, cada uno dentro de su bloque oscuro con la linea roja (carpeta img/resistencia)
+  if HX.enduIcons == nil then HX.enduIcons = io.fileExists(imgDir .. 'resistencia/aviso.png') end
+  if HX.theme == 4 and HX.enduIcons then base = imgDir .. 'resistencia/' end
   if height then
     for _, v in ipairs(HX.sizes) do
       if v.h >= height * 0.95 then return base .. v.dir .. file .. '.png' end

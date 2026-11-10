@@ -5,6 +5,7 @@
 - Las ventanas (Steward, clasificación y ajustes) y el mapa para acomodar los indicadores pasan a negro y rojo con este estilo.
 - Cristal, Medianoche, Claro y Sin fondo siguen disponibles en Pantalla > Estilo. Al actualizar, todos pasan una vez a Resistencia.
 - Avisos y sanciones redactados como comunicados de dirección de carrera, en español e inglés: "Auto fuera de los límites de pista. Quedan 2 avisos", "Cede la posición a Piloto en 20 s", "Exceso de velocidad en pits: 90 km/h (límite 82)", "Mantén la posición. Máximo 100 km/h". En práctica, la barra dice "SIN SANCIONES".
+- Íconos nuevos para el estilo Resistencia: banderas planas e inclinadas y sanciones con símbolos simples, cada uno dentro de su bloque negro con la línea roja. Los demás estilos conservan sus íconos.
 - La ventana de clasificación pasa a ser una torre de tiempos: bloque con la posición, piloto, incidentes, sanción y diferencia, con tu fila destacada y los colores del estilo elegido.
 - Al terminar la carrera aparece una tarjeta de resultado con los tres primeros (con las sanciones ya aplicadas) y tu resumen: posición, sanción total, incidentes y mejor vuelta. Se va sola a los 30 segundos y se puede apagar en Pantalla > Otros.
 - Descalificado offline: si la pista no deja que la app controle el auto, el aviso ya no dice "Auto retenido en pits" sino "Regresa a pits. Tus vueltas ya no cuentan". En la clasificación el descalificado queda último y no puede ganar, igual que antes.
