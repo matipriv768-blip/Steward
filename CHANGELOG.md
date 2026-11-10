@@ -1,5 +1,16 @@
 # Cambios
 
+## 2.3.0 — Estilo Resistencia
+- Estilo nuevo **Resistencia**, de fábrica: indicadores al estilo de las transmisiones de carreras de resistencia. Bloques negros de esquinas rectas con el borde derecho inclinado, una línea roja arriba, una franja del color del aviso a la izquierda y títulos en mayúsculas con letra angosta e inclinada (Barlow Condensed cursiva, licencia OFL, viene dentro de la app; la letra oficial del campeonato es privada).
+- Las ventanas (Steward, clasificación y ajustes) y el mapa para acomodar los indicadores pasan a negro y rojo con este estilo.
+- Cristal, Medianoche, Claro y Sin fondo siguen disponibles en Pantalla > Estilo. Al actualizar, todos pasan una vez a Resistencia.
+- Avisos y sanciones redactados como comunicados de dirección de carrera, en español e inglés: "Auto fuera de los límites de pista. Quedan 2 avisos", "Cede la posición a Piloto en 20 s", "Exceso de velocidad en pits: 90 km/h (límite 82)", "Mantén la posición. Máximo 100 km/h". En práctica, la barra dice "SIN SANCIONES".
+- La ventana de clasificación pasa a ser una torre de tiempos: bloque con la posición, piloto, incidentes, sanción y diferencia, con tu fila destacada y los colores del estilo elegido.
+- Al terminar la carrera aparece una tarjeta de resultado con los tres primeros (con las sanciones ya aplicadas) y tu resumen: posición, sanción total, incidentes y mejor vuelta. Se va sola a los 30 segundos y se puede apagar en Pantalla > Otros.
+- Descalificado offline: si la pista no deja que la app controle el auto, el aviso ya no dice "Auto retenido en pits" sino "Regresa a pits. Tus vueltas ya no cuentan". En la clasificación el descalificado queda último y no puede ganar, igual que antes.
+- Una sola palabra para la partida: "largada" (largada lanzada, parada, corta y en falso) en la app, los ajustes, el script del servidor y los documentos. "Salida" queda solo para las salidas de pista.
+- Script del servidor 1.15: mismos cambios de texto ("LARGADA LANZADA", "Mantén la posición hasta la bandera verde"). Las reglas no cambian. Hay que pegarlo de nuevo en el gist.
+
 ## 2.2.1 — Textos más claros
 - Corregido: en el mapa para acomodar los indicadores y en los avisos con nombres de pilotos, las letras con tilde quedaban en minúscula ("SANCIóN").
 - La barra de estado dice "INCIDENTES 0x / 17" en vez de "INC 0x / 17".

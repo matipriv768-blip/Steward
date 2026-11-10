@@ -18,6 +18,8 @@ def font(name, size):
     elif name is False or name is None: path = FDIR + 'Inter-400.ttf'
     elif 'Fraunces' in name or 'Georgia' in name: path = FDIR + 'Fraunces-400.ttf'
     elif 'Geist Mono' in name or 'Consolas' in name: path = FDIR + 'GeistMono-500.ttf'
+    elif 'Barlow' in name and 'SemiBold' in name: path = FDIR + 'BarlowCondensed-600i.ttf'
+    elif 'Barlow' in name: path = FDIR + 'BarlowCondensed-500i.ttf'
     elif 'Saira Expanded' in name: path = FDIR + 'SairaExpanded-700.ttf'
     elif 'Saira' in name and 'SemiBold' in name: path = FDIR + 'Saira-600.ttf'
     elif 'Saira' in name: path = FDIR + 'Saira-400.ttf'
@@ -53,7 +55,7 @@ def make(scene_lua, width, height, placements, bg):
     ui.dwriteDrawText = lambda text, size, p, c: state['ops'].append(('text', text, size, p.x, p.y, col(c), state['bold'], state.get('outline', False)))
     ui.beginOutline = lambda: state.__setitem__('outline', True)
     ui.endOutline = lambda c, *a: state.__setitem__('outline', False)
-    lua.execute("for _, f in ipairs({ 'img/aviso.png', 'img/48/aviso.png', 'img/80/aviso.png', 'img/160/aviso.png', 'img/oscuro/aviso.png', 'fonts/Inter-400.ttf', 'fonts/Fraunces-400.ttf', 'fonts/GeistMono-500.ttf', 'fonts/Saira-400.ttf', 'fonts/Saira-600.ttf', 'fonts/SairaExpanded-700.ttf' }) do T.files['C:/logs/' .. f] = 'x' end")
+    lua.execute("for _, f in ipairs({ 'img/aviso.png', 'img/48/aviso.png', 'img/80/aviso.png', 'img/160/aviso.png', 'img/oscuro/aviso.png', 'fonts/Inter-400.ttf', 'fonts/Fraunces-400.ttf', 'fonts/GeistMono-500.ttf', 'fonts/Saira-400.ttf', 'fonts/Saira-600.ttf', 'fonts/SairaExpanded-700.ttf', 'fonts/BarlowCondensed-500i.ttf', 'fonts/BarlowCondensed-600i.ttf' }) do T.files['C:/logs/' .. f] = 'x' end")
     lua.execute(scene_lua)
     img = Image.new('RGBA', (width * SS, height * SS))
     d0 = ImageDraw.Draw(img)
@@ -153,7 +155,7 @@ if __name__ == '__main__':
     # con HUD_GRANDE=1 sale al doble de resolucion (para el video)
     out = sys.argv[1]
     LANG_ID = 2 if (len(sys.argv) > 2 and sys.argv[2] == 'en') else 1
-    THEME = {'claro': 1, 'oscuro': 2, 'medianoche': 2, 'cristal': 3, 'sinfondo': 0}[sys.argv[3] if len(sys.argv) > 3 else 'claro']
+    THEME = {'claro': 1, 'oscuro': 2, 'medianoche': 2, 'cristal': 3, 'resistencia': 4, 'sinfondo': 0}[sys.argv[3] if len(sys.argv) > 3 else 'claro']
     BG = sys.argv[4] if len(sys.argv) > 4 and sys.argv[4] != '-' else True
     PICK = [int(x) for x in sys.argv[5].split(',')] if len(sys.argv) > 5 else None
     W = 1000
@@ -163,21 +165,25 @@ if __name__ == '__main__':
       ('Bandera amarilla', base + 'T.cfg.flEnabled=true; T.sim.timeToSessionStart=-20000; place(0,0,150); place(1,200,0); run(1)'),
       ('Drive-through: aviso y sanción pendiente', base + 'T.cfg.flEnabled=true; T.sim.timeToSessionStart=-20000; T.cfg.tiers=true; T.cfg.pitLimit=82; T.cfg.pitTolerance=0; local c=place(0,0,90); c.isInPitlane=true; run(1); c.isInPitlane=false; place(0,0,150); run(1)'),
       ('Devolver la posición', base + 'T.cfg.flEnabled=true; T.sim.timeToSessionStart=-20000; place(0,0,170); place(1,4.5,150); run(0.5); hit(0); run(0.5); place(0,20,170); run(3); run(6)'),
-      ('Salida lanzada: velocidad contra el límite', base + 'T.cfg.startMode=2; T.cfg.formShort=true; T.physicsAllowed=true; T.sim.carsCount=2; newSession(); T.sim.timeToSessionStart=-100; T.cars[0].racePosition=2; T.cars[1].racePosition=1; run(1); place(1,3200,96); place(0,3190,94); run(8)'),
+      ('Largada lanzada: velocidad contra el límite', base + 'T.cfg.startMode=2; T.cfg.formShort=true; T.physicsAllowed=true; T.sim.carsCount=2; newSession(); T.sim.timeToSessionStart=-100; T.cars[0].racePosition=2; T.cars[1].racePosition=1; run(1); place(1,3200,96); place(0,3190,94); run(8)'),
       ('Bandera verde con semáforo', base + 'T.cfg.startMode=2; T.cfg.formShort=true; T.physicsAllowed=true; T.sim.carsCount=2; newSession(); T.sim.timeToSessionStart=-100; T.cars[0].racePosition=2; T.cars[1].racePosition=1; run(1); place(1,3200,96); place(0,3190,94); run(8); place(1,3420,96); place(0,3410,94); run(1.0)'),
       ('Descalificado', base + 'T.cfg.flEnabled=true; T.sim.timeToSessionStart=-20000; T.cfg.incDQ=1; T.cfg.tlMode=1; local c=place(0,0,150); c.wheelsOutside=4; run(1); c.wheelsOutside=0; run(5); c.wheelsOutside=4; run(1); c.wheelsOutside=0; run(1)'),
+      # fin de carrera: tarjeta de resultado y, a la izquierda, la ventana de clasificacion (torre de tiempos)
+      ('Fin de carrera: resultado y torre de tiempos', base + 'T.screenH=640; T.cfg.hudY=36; T.sessionLaps=5; T.sim.carsCount=3; T.cfg.tlPenalty=1; T.cfg.tlWarnings=0; local c=place(0,0,150); for i=1,2 do place(i,-30*i,140) end; c.lapCount=2; c.wheelsOutside=4; run(1); c.wheelsOutside=0; run(4); c.lapCount=5; c.isRaceFinished=true; run(2); for i=1,2 do T.cars[i].lapCount=5; T.cars[i].isRaceFinished=true; run(1.5) end; run(2)',
+       [('fullscreenUI', (0, 0)), ('windowStandings', (14, 14))]),
     ]
     if PICK: scenes = [scenes[i] for i in PICK]
     H = 470
     if len(scenes) == 1:
-        img = make('LANG = %d; THEME = %d; ' % (LANG_ID, THEME) + scenes[0][1], W, H, place, BG)
+        img = make('LANG = %d; THEME = %d; ' % (LANG_ID, THEME) + scenes[0][1], W, H, scenes[0][2] if len(scenes[0]) > 2 else place, BG)
         (img if BG == 'transparente' else img.convert('RGB')).save(out); print('ok', out, img.size); sys.exit(0)
     sheet = Image.new('RGBA', (W, (H + 34) * len(scenes) + 8), (18, 19, 22, 255))
     d = ImageDraw.Draw(sheet)
     lab = font(True, 16)
-    for n, (name, lua_code) in enumerate(scenes):
+    for n, sc in enumerate(scenes):
+        name, lua_code = sc[0], sc[1]
         y = 8 + n * (H + 34)
         d.text((10, y + 6), name, font=lab, fill=(230, 230, 235, 255))
-        sheet.paste(make('LANG = %d; THEME = %d; ' % (LANG_ID, THEME) + lua_code, W, H, place, BG), (0, y + 30))
+        sheet.paste(make('LANG = %d; THEME = %d; ' % (LANG_ID, THEME) + lua_code, W, H, sc[2] if len(sc) > 2 else place, BG), (0, y + 30))
     sheet.convert('RGB').save(out)
     print('ok', out, sheet.size)

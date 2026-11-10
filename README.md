@@ -64,7 +64,7 @@ Mientras el Steward está activo, la app apaga las sanciones propias del juego p
 
 Dos cosas requieren autorizar la pista, porque Assetto Corsa no deja que una app mueva autos ni controle a la IA sin permiso:
 
-- La **salida lanzada corta** (los autos parten en fila cerca de la meta).
+- La **largada lanzada corta** (los autos parten en fila cerca de la meta).
 - Que la **IA cumpla sus sanciones en pista** (que levante el pie o entre a pits). Sin autorización, a la IA se le suma tiempo en la clasificación.
 
 Para autorizarla: engranaje > pestaña **Más** > **Permitir en esta pista**. Después sal de la sesión y vuelve a entrar. La app guarda una copia del archivo original de la pista.
@@ -138,7 +138,7 @@ requireApp = 1
 En la pestaña **RULES** del preset:
 
 - **Allowed tyres out**: ponlo en **4**, para que el juego no ponga su propia sanción por límites de pista encima de la de Steward.
-- **Jump start** (salida en falso): déjalo en **car locked** (auto bloqueado hasta la largada). Con la salida lanzada corta los autos se mueven a la fila durante la cuenta regresiva, y con las otras opciones no está probado.
+- **Jump start** (largada en falso): déjalo en **car locked** (auto bloqueado hasta la largada). Con la largada lanzada corta los autos se mueven a la fila durante la cuenta regresiva, y con las otras opciones no está probado.
 
 Guarda el preset y arranca el servidor.
 
@@ -148,22 +148,22 @@ Guarda el preset y arranca el servidor.
 2. Abre la app: engranaje > pestaña **Inicio** > **Clave de administrador**, y escribe la misma clave que pusiste en `adminPass`.
 3. La ventana Steward debe decir "eres el administrador".
 
-Desde ahí, el reglamento, el tipo de salida y las banderas que elijas en tu app valen para todos los pilotos del servidor.
+Desde ahí, el reglamento, el tipo de largada y las banderas que elijas en tu app valen para todos los pilotos del servidor.
 
 ### Qué significa cada línea del bloque
 
 | Línea | Qué hace |
 |---|---|
 | `SCRIPT` | Dirección web del script (paso 2). |
-| `rollingStart = 1` | Salida lanzada. `0` = salida parada. Con la app, manda lo que elija el administrador. |
+| `rollingStart = 1` | Largada lanzada. `0` = largada parada. Con la app, manda lo que elija el administrador. |
 | `formationSpeed = 100` | Velocidad máxima antes de la bandera verde, en km/h. |
 | `greenMeters = 100` | La verde sale cuando al primero le faltan estos metros para la meta. |
-| `startMeters = 500` | Salida corta: el primero parte a estos metros de la meta, el resto en fila detrás. Con `0` se da la vuelta de formación completa (en ese caso suma una vuelta a la carrera, porque el juego la cuenta). |
+| `startMeters = 500` | Largada corta: el primero parte a estos metros de la meta, el resto en fila detrás. Con `0` se da la vuelta de formación completa (en ese caso suma una vuelta a la carrera, porque el juego la cuenta). |
 | `adminPass = 'tuclave'` | Clave de administrador. Si borras la línea, no hay administrador y cada piloto usa sus propias reglas. |
 | `requireApp = 1` | Quien entre sin la app no pasa de 60 km/h. Bórrala si no quieres exigirla. |
 | `language = 'en'` | Opcional: los mensajes del servidor salen en inglés. |
-| `twoWide = 0` | Opcional: la salida corta en una sola fila. Sin la línea, va en dos filas (1 y 2 lado a lado, el 2 unos metros detrás). Si la pista no da para dos autos en esa zona, va en una sola fila igual. |
-| `lockStart = 1` | Opcional: el tipo de salida lo fija el servidor y no se puede cambiar desde la app. |
+| `twoWide = 0` | Opcional: la largada corta en una sola fila. Sin la línea, va en dos filas (1 y 2 lado a lado, el 2 unos metros detrás). Si la pista no da para dos autos en esa zona, va en una sola fila igual. |
+| `lockStart = 1` | Opcional: el tipo de largada lo fija el servidor y no se puede cambiar desde la app. |
 
 ### Actualizar el script del servidor
 
@@ -193,7 +193,7 @@ El engranaje de la ventana Steward abre los ajustes:
 Sí, la app (caso 2). El script del servidor les llega solo.
 
 **¿Funciona sin el script del servidor?**
-Sí. La app igual avisa y sanciona. Lo que no puede hacer sin el script es frenar el auto en la formación, moverlo a la fila en la salida corta ni mandar a pits a un descalificado.
+Sí. La app igual avisa y sanciona. Lo que no puede hacer sin el script es frenar el auto en la formación, moverlo a la fila en la largada corta ni mandar a pits a un descalificado.
 
 **¿Se puede ver la guía completa?**
 Está en [`apps/lua/Steward/LEEME.txt`](apps/lua/Steward/LEEME.txt) y viene dentro del zip.
@@ -211,7 +211,7 @@ Repórtalo en la pestaña [Issues](https://github.com/matipriv768-blip/Steward/i
 - **Sanciones**: tiempo, levantar el pie, drive-through, stop and go y descalificación, con plazo en vueltas.
 - **Devolver la posición** tras un contacto, un adelantamiento por fuera de la pista o con bandera amarilla.
 - **Banderas**: verde, amarilla, azul, blanca, a cuadros y negra, más amarilla total y roja decretadas por la dirección de carrera.
-- **Salida parada o lanzada**, con vuelta de formación completa o corta, en una o dos filas, velocímetro contra el límite, radar de distancia al auto de adelante y semáforo verde.
+- **Largada parada o lanzada**, con vuelta de formación completa o corta, en una o dos filas, velocímetro contra el límite, radar de distancia al auto de adelante y semáforo verde.
 - **Sesiones**: en práctica solo cuenta, en clasificación solo invalida la vuelta, en carrera sanciona.
 - **IA**: también es vigilada y cumple en pista, si la pista lo permite (sin probar todavía en el juego).
 - **Online**: cada piloto es vigilado por su propia app y todas se avisan entre sí. El administrador impone su reglamento y las banderas a todo el servidor.
@@ -222,7 +222,7 @@ Repórtalo en la pestaña [Issues](https://github.com/matipriv768-blip/Steward/i
 
 ## Estado del proyecto y límites conocidos
 
-- Probado en el juego por su autor: offline contra la IA en Spa (salida lanzada corta en una y dos filas, con hasta 14 autos) y en un servidor propio con uno o dos pilotos (sanciones, salida lanzada corta, envío a pits del descalificado, administrador, interfaz fija e íconos). No se ha probado en servidores públicos ni con grillas grandes online. La fila doble online (script 1.12) y el radar de la formación aún no se prueban en el juego.
+- Probado en el juego por su autor: offline contra la IA en Spa (largada lanzada corta en una y dos filas, con hasta 14 autos) y en un servidor propio con uno o dos pilotos (sanciones, largada lanzada corta, envío a pits del descalificado, administrador, interfaz fija e íconos). No se ha probado en servidores públicos ni con grillas grandes online. La fila doble online (script 1.12) y el radar de la formación aún no se prueban en el juego.
 - Las sanciones que cumple la IA en pista, las banderas con varios autos y el aviso de ganador solo están verificados con el simulador de pruebas de este repositorio. Si lo pruebas, se agradece el reporte.
 - La descalificación no expulsa a nadie del servidor ni cambia la tabla de resultados del juego.
 - Todo corre en el PC de cada piloto: la clave de administrador frena a un piloto común, no a alguien que modifique su copia de la app.

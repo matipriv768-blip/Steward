@@ -48,9 +48,9 @@ y el boton "Restablecer el reglamento por defecto" lo deja como venia.
 - Ganar un puesto con un contacto o por fuera de la pista: devolverlo o +5 s.
 - Pits (limite 82 km/h): hasta 100 km/h, drive-through; hasta 200, stop and go
   de 10 s; mas, descalificacion.
-- Salida en falso: hasta 50 km/h, drive-through; hasta 200, stop and go de
+- Largada en falso: hasta 50 km/h, drive-through; hasta 200, stop and go de
   10 s; mas, descalificacion.
-- Salida lanzada: pasar el limite, drive-through; pasarlo por mas de un 25%
+- Largada lanzada: pasar el limite, drive-through; pasarlo por mas de un 25%
   o adelantar antes de la bandera verde, stop and go de 30 s.
 - Adelantar con bandera amarilla: devolver el puesto o drive-through.
 - Drive-through y stop and go: 3 vueltas para cumplir; si no, descalificacion.
@@ -94,7 +94,7 @@ decreta vale para todos los que tengan la app.
   velocidad. Contra la IA, se le baja la velocidad si la pista lo permite.
 
 SALIDA (pestana Largada)
-- Parada: la normal del juego, con control de salida en falso.
+- Parada: la normal del juego, con control de largada en falso.
 - Lanzada: la primera vuelta es de formacion. Hay que mantener el puesto y no
   pasar de la velocidad fijada (100 km/h). Cuando al lider le faltan 100 metros
   para la meta sale la bandera verde (asi el auto ya esta libre al cruzarla),
@@ -103,7 +103,7 @@ SALIDA (pestana Largada)
   El juego cuenta esa vuelta como vuelta de carrera: suma una al total.
   Contra la IA solo funciona en pistas autorizadas para controlarla.
 
-SALIDA LANZADA CORTA (pestana Largada)
+LARGADA LANZADA CORTA (pestana Largada)
 En vez de dar la vuelta de formacion completa, apenas larga la carrera cada
 auto es llevado a la ultima parte de la pista, en fila y en el orden de la
 grilla: el primero a 500 metros de la meta (ajustable) y los demas cada 10
@@ -128,12 +128,12 @@ Con el archivo comisario_servidor.lua puesto en el servidor, el juego corta el
 acelerador sobre la velocidad fijada en la vuelta de formacion y durante la
 amarilla total o la bandera roja. Las instrucciones estan en el archivo
 INSTRUCCIONES_SERVIDOR.txt.
-El tipo de salida (parada o lanzada), la velocidad de la formacion y los metros
+El tipo de largada (parada o lanzada), la velocidad de la formacion y los metros
 de la bandera verde se eligen en la app, pestana Largada; si hay director de
 carrera, valen los suyos para todos. Quien no tenga la app usa los valores
-escritos en el servidor. Si el servidor tiene lockStart = 1, el tipo de salida
+escritos en el servidor. Si el servidor tiene lockStart = 1, el tipo de largada
 lo decide el servidor y la app no puede cambiarlo.
-Sin el script, la salida lanzada sigue funcionando con avisos y sanciones.
+Sin el script, la largada lanzada sigue funcionando con avisos y sanciones.
 
 DEVOLVER LA POSICION (pestana Contactos)
 Si ganas un puesto con un contacto evitable, o adelantas por fuera de la pista,

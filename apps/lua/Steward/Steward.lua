@@ -4,7 +4,7 @@
   Version 2.2.0  -  offline (contra la IA) y online (con amigos que tengan la app)
 
   Que hace:
-    1. Limites de pista, velocidad en pits y salida en falso.
+    1. Limites de pista, velocidad en pits y largada en falso.
        Banderas: verde, amarilla, azul, blanca, a cuadros, negra, amarilla total y roja.
     2. Contactos graduados por fuerza: roce, contacto y choque fuerte.
     3. Culpa: quien alcanza por detras es el responsable; lado a lado es incidente de carrera.
@@ -14,7 +14,7 @@
     7. Clasificacion corregida con los tiempos de sancion.
     8. Indicadores sueltos en pantalla: aviso, sancion pendiente y barra de estado.
     9. Practica: solo cuenta. Clasificacion: solo invalida la vuelta. Carrera: sanciones completas.
-   10. Salida parada o lanzada (con vuelta de formacion).
+   10. Largada parada o lanzada (con vuelta de formacion).
    11. Devolver la posicion: tras un contacto o un adelantamiento por fuera de la pista.
    12. Sanciones reales: tiempo, drive-through, stop and go y descalificacion.
    13. Online: cada piloto es vigilado por su propia app y todas se avisan entre si.
@@ -23,7 +23,7 @@
   Codigo propio, escrito desde cero. No usa codigo ni archivos de otros plugins.
 ]]
 
-local VERSION = '2.2.1'
+local VERSION = '2.3.0'
 
 -- ---------------------------------------------------------------------------
 -- 1. AJUSTES (se guardan solos entre sesiones)
@@ -59,16 +59,16 @@ local DEFAULTS = {
   pitTolerance = 0,
   pitPenalty = 3,
   jumpEnabled = true,
-  jumpPenalty = 3,         -- sancion por salida en falso o por correr en la vuelta de formacion
-  tiers = true,            -- escala de Real Penalty: la sancion en pits, salida en falso y formacion depende de la velocidad
+  jumpPenalty = 3,         -- sancion por largada en falso o por correr en la vuelta de formacion
+  tiers = true,            -- escala de Real Penalty: la sancion en pits, largada en falso y formacion depende de la velocidad
 
   -- salida y devolucion de posicion
-  startMode = 1,           -- 1 = salida parada, 2 = salida lanzada con vuelta de formacion
+  startMode = 1,           -- 1 = largada parada, 2 = largada lanzada con vuelta de formacion
   formSpeed = 100,         -- velocidad maxima en la vuelta de formacion (km/h)
   formGreen = 100,         -- la bandera verde sale cuando al lider le faltan estos metros para la meta (0 = en la meta)
-  formShort = true,        -- salida lanzada corta: los autos parten en fila cerca del final de la vuelta, sin dar la vuelta completa
-  formStartM = 500,        -- salida corta: metros antes de la meta donde parte el primero
-  formTwoWide = true,      -- salida corta offline: dos filas (1 y 2 lado a lado, 3 y 4 detras...); sin marcar, una sola fila
+  formShort = true,        -- largada lanzada corta: los autos parten en fila cerca del final de la vuelta, sin dar la vuelta completa
+  formStartM = 500,        -- largada corta: metros antes de la meta donde parte el primero
+  formTwoWide = true,      -- largada corta offline: dos filas (1 y 2 lado a lado, 3 y 4 detras...); sin marcar, una sola fila
   formRadar = true,        -- en la formacion, indicador de distancia al auto de adelante
   gbEnabled = true,        -- pedir que se devuelva la posicion antes de sancionar
   gbSec = 20,              -- segundos para devolverla
@@ -127,7 +127,7 @@ local DEFAULTS = {
   -- indicadores en pantalla
   hudScale = 1,            -- tamano de los indicadores
   hudBg = false,           -- (hasta la 1.6) fondo oscuro detras del texto; desde la 2.0 manda hudTheme
-  hudTheme = 3,            -- estilo de los indicadores: 0 = sin fondo, 1 = claro, 2 = medianoche (hasta la 2.0, oscuro), 3 = cristal
+  hudTheme = 4,            -- estilo de los indicadores: 0 = sin fondo, 1 = claro, 2 = medianoche (hasta la 2.0, oscuro), 3 = cristal, 4 = resistencia
   migrated = false,        -- ya se copiaron los ajustes de la app anterior (Comisario)
   hudFixed = true,         -- interfaz fija: los indicadores van en una columna en un lugar fijo de la pantalla
   hudX = 50,               -- interfaz fija: centro de la columna, en % del ancho de la pantalla
@@ -140,6 +140,7 @@ local DEFAULTS = {
   hudMsgX = 50, hudMsgY = 37, hudMsgS = 1, hudMsgOn = true,
   hudPenX = 50, hudPenY = 45, hudPenS = 1, hudPenOn = true,
   uiVersion = 0,           -- para aplicar una sola vez el estilo nuevo al actualizar la app
+  hudResults = true,       -- tarjeta con el resultado al terminar la carrera (podio y resumen del piloto)
   hudIcons = true,         -- usar los iconos de banderas y sanciones (carpeta img); si no, banderas simples dibujadas
   lang = 1,                -- idioma de la app: 1 = espanol, 2 = ingles
   setAll = false,          -- ajustes: mostrar todas las opciones (sin marcar, solo las principales)
@@ -176,7 +177,7 @@ end
 local function isAdmin()
   return serverAuth ~= 0 and stored.adminKey ~= '' and hashKey(stored.adminKey) == serverAuth
 end
-local serverOverride = nil   -- lo que impone el script del servidor: el tipo de salida (solo con lockStart = 1)
+local serverOverride = nil   -- lo que impone el script del servidor: el tipo de largada (solo con lockStart = 1)
 local serverLinked = false   -- el script del servidor esta respondiendo
 local cfg = setmetatable({}, {
   __index = function (_, key)
@@ -215,7 +216,7 @@ local function N_(text) return text end
 local KIND_NONE, KIND_TIME, KIND_LIFT, KIND_DT, KIND_SG, KIND_DQ = 0, 1, 2, 3, 4, 5
 -- Escala de Real Penalty: la sancion depende de la velocidad a la que se cometio la falta.
 --   pits:            hasta 100 km/h drive-through, hasta 200 stop and go de 10 s, mas que eso descalificacion
---   salida en falso: hasta 50 km/h drive-through, hasta 200 stop and go de 10 s, mas que eso descalificacion
+--   largada en falso: hasta 50 km/h drive-through, hasta 200 stop and go de 10 s, mas que eso descalificacion
 --   formacion:       sobre el limite drive-through; sobre 1,25 veces el limite o adelantar, stop and go de 30 s
 local RP = { pit1 = 100, pit2 = 200, jump1 = 50, jump2 = 200, sgSec = 10, formSg = 30, formRatio = 1.25 }
 local RS = {}                   -- cosas de Steward (funciones y datos nuevos, para no pasar el tope de 200 variables locales)
@@ -286,7 +287,7 @@ local function resetSession()
     ctl = { state = 0, speed = 80, at = 0, since = 0, overT = 0 },   -- direccion de carrera: 0 verde, 1 amarilla total, 2 roja
     giveback = nil,        -- posicion que hay que devolver: { j, name, reason, kind, deadline... }
     off = nil,             -- salida de pista en curso: autos que iban justo delante
-    form = nil,            -- salida lanzada: { phase = 'formation' | 'green' | 'done', ... }
+    form = nil,            -- largada lanzada: { phase = 'formation' | 'green' | 'done', ... }
     invalidLap = nil,      -- numero de la vuelta invalidada (clasificacion)
     invalidCount = 0,
     bestValid = nil,       -- mejor vuelta valida en milisegundos
@@ -562,7 +563,7 @@ end)
 local function byteOf(v) return math.max(0, math.min(255, math.floor(v + 0.5))) end
 
 -- Enlace con el script del servidor (comisario_servidor.lua), si el servidor lo tiene puesto.
--- Ese script corre en el juego de cada piloto: deja aqui el tipo de salida que impone y lee de aqui
+-- Ese script corre en el juego de cada piloto: deja aqui el tipo de largada que impone y lee de aqui
 -- la velocidad de formacion de la app. No esta documentado en que "espacio" quedan los datos de un
 -- script de servidor, asi que se abren los tres posibles y se usa el que responda.
 local srvLinks, srvSeen, appTick = {}, -100, 0
@@ -590,7 +591,7 @@ local DQ_SPEED = 50   -- km/h maximos de un descalificado, para que solo pueda v
 local function readServer()
   appTick = (appTick + 1) % 60000
   local mode, linked, auth = 0, false, 0
-  -- tipo de salida que pide la app (la del director, si hay uno): 1 = parada, 2 = lanzada.
+  -- tipo de largada que pide la app (la del director, si hay uno): 1 = parada, 2 = lanzada.
   -- Un piloto bloqueado que aun no recibe el reglamento del administrador no opina: vale lo del servidor.
   local wanted = 0
   if cfg.enabled and not (lockedNow and not ruleOverride) then
@@ -611,7 +612,7 @@ local function readServer()
       l.data.appLimit = limitKmh
       l.data.appOn = cfg.enabled and 1 or 0
       l.data.appDq = (cfg.enabled and D(0).dq) and 1 or 0
-      -- salida lanzada corta: metros antes de la meta donde parte el primero (0 = vuelta de formacion completa)
+      -- largada lanzada corta: metros antes de la meta donde parte el primero (0 = vuelta de formacion completa)
       l.data.appStart = cfg.formShort and math.max(0, math.min(3000, math.floor(cfg.formStartM + 0.5))) or 0
       l.data.appGreen = math.max(0, math.min(250, math.floor(cfg.formGreen + 0.5)))
       l.data.appTick = appTick
@@ -633,7 +634,7 @@ local function readServer()
   lockedNow = serverAuth ~= 0 and not isAdmin()
   if online and mode > 0 then
     if not serverOverride then
-      addLog('Enlace con el servidor: impone la salida ' .. (mode == 2 and 'lanzada' or 'parada'))
+      addLog('Enlace con el servidor: impone la largada ' .. (mode == 2 and 'lanzada' or 'parada'))
     end
     serverOverride = { startMode = mode }
   else
@@ -689,13 +690,13 @@ local function netUpdate(dt)
   elseif S.ctl.remote and S.ctl.state ~= 0 and clock - S.ctl.at > 20 then
     S.ctl.remote = false
     applyControl(0, S.ctl.speed, nil)
-    note(4, tr('El director de carrera ya no esta: bandera verde'), nil, true)
+    note(4, tr('El director de carrera se desconectó. Bandera verde'), nil, true)
   end
   -- si el director se fue, vuelven las reglas propias
   if ruleOverride and clock - net.rulesAt > 40 and not lockedNow then
     ruleOverride = nil
     net.rulesFrom = nil
-    note(4, tr('El director de carrera ya no esta: vuelven tus reglas'), nil, true)
+    note(4, tr('El director de carrera se desconectó. Vuelve tu reglamento'), nil, true)
   end
   net.sendTimer = net.sendTimer + dt
   if net.sendTimer >= 0.6 and #net.outbox > 0 then
@@ -715,7 +716,7 @@ local function invalidateLap(car, reason)
   S.invalidLap = lap
   S.invalidCount = S.invalidCount + 1
   pcall(function () ac.markLapAsSpoiled(true) end)   -- le pide al juego que tampoco registre esta vuelta
-  announce(2, tr('VUELTA INVALIDADA'), tr('%s. El tiempo de esta vuelta no cuenta', reason), lap)
+  announce(2, tr('VUELTA INVALIDADA'), tr('%s. Tiempo de vuelta anulado', reason), lap)
   share(2, tr('vuelta invalidada: %s', reason))
 end
 
@@ -746,7 +747,7 @@ end
 local function addTime(seconds, reason, lap)
   local d = D(0)
   d.timePenalty = d.timePenalty + seconds
-  announce(3, tr('SANCIÓN +%s s', seconds), tr('%s. Se suma a tu tiempo final', reason), lap)
+  announce(3, tr('SANCIÓN +%s s', seconds), tr('%s. Se suma al tiempo final de carrera', reason), lap)
   share(3, '+' .. seconds .. ' s: ' .. reason)
 end
 
@@ -780,8 +781,8 @@ local function issuePenalty(kind, reason, car, timeMult, sgSeconds)
   end
   local sgNeed = sgSeconds or cfg.sgSec
   local late = (kind == KIND_DT or kind == KIND_SG) and lateRace(car)
-  local term = late and tr('quedan pocas vueltas: cúmplelo o termina la carrera con +%s s',
-    cfg.dtFailSec + (kind == KIND_SG and sgNeed or 0)) or tr('tienes %s vueltas', cfg.dtLaps)
+  local term = late and tr('últimas vueltas: si no se cumple, +%s s al tiempo final',
+    cfg.dtFailSec + (kind == KIND_SG and sgNeed or 0)) or tr('plazo: %s vueltas', cfg.dtLaps)
   if car.isRaceFinished then
     addTime((kind == KIND_DT or kind == KIND_SG) and cfg.dtFailSec or cfg.timeSec * (timeMult or 1), reason, lap)
     return
@@ -840,7 +841,7 @@ local function updatePenalties(dt, car)
           share(0, tr('cumplio: levantar el pie'))
           remove = true
         elseif clock > p.deadline then
-          addTime(cfg.liftFailSec, tr('No levantaste el pie a tiempo'), car.lapCount + 1)
+          addTime(cfg.liftFailSec, tr('Levantar el pie no cumplido a tiempo'), car.lapCount + 1)
           remove = true
         end
       else
@@ -882,12 +883,12 @@ local function updatePenalties(dt, car)
               remove = true
             else
               p.phase = 'wait'
-              announce(2, tr('STOP AND GO NO VÁLIDO'), tr('Debías detenerte %d s en pits y estuviste %.0f', p.need, p.stopT),
+              announce(2, tr('STOP AND GO NO VÁLIDO'), tr('Detención requerida: %d s. Cumplidos: %.0f s', p.need, p.stopT),
                 car.lapCount + 1)
             end
           elseif p.stopped then
             p.phase = 'wait'
-            announce(2, tr('DRIVE-THROUGH NO VÁLIDO'), tr('Te detuviste en boxes. Hay que pasar sin parar'), car.lapCount + 1)
+            announce(2, tr('DRIVE-THROUGH NO VÁLIDO'), tr('Detención en pits. El drive-through se cumple sin parar'), car.lapCount + 1)
           else
             d.served = d.served + 1
             announce(0, tr('SANCIÓN CUMPLIDA'), 'Drive-through', car.lapCount + 1)
@@ -912,7 +913,7 @@ local function startGiveback(j, reason, kind, mult, strict, car, sgSeconds)
   end
   S.giveback = { j = j, name = name, reason = reason, kind = kind, mult = mult, strict = strict, sgSec = sgSeconds,
     deadline = clock + cfg.gbSec, total = cfg.gbSec, okT = 0, stopT = 0 }
-  announce(2, tr('DEVUELVE LA POSICIÓN'), tr('Deja pasar a %s antes de %s s. Motivo: %s', name, cfg.gbSec, reason),
+  announce(2, tr('DEVUELVE LA POSICIÓN'), tr('Cede la posición a %s en %s s. Motivo: %s', name, cfg.gbSec, reason),
     car.lapCount + 1)
   local keep = net.shareAbout
   net.shareAbout = j
@@ -952,9 +953,9 @@ local function updateGiveback(dt, car)
   if clock > gb.deadline then
     S.giveback = nil
     if gb.kind == KIND_NONE then
-      announce(1, tr('POSICIÓN NO DEVUELTA'), tr('No dejaste pasar a %s', gb.name), lap)
+      announce(1, tr('POSICIÓN NO DEVUELTA'), tr('No se cedió la posición a %s', gb.name), lap)
     else
-      issuePenalty(gb.kind, tr('No devolviste la posición a %s', gb.name), car, gb.mult, gb.sgSec)
+      issuePenalty(gb.kind, tr('Posición no devuelta a %s', gb.name), car, gb.mult, gb.sgSec)
     end
   end
 end
@@ -1047,7 +1048,7 @@ local function warnPlayerAhead(i, car)
   local rx, ry, rz = car.position.x - me.position.x, car.position.y - me.position.y, car.position.z - me.position.z
   local along = rx * me.look.x + ry * me.look.y + rz * me.look.z
   if along > 0 and along < 150 and vlen(rx, ry, rz) < 160 then
-    announce(1, tr('ATENCIÓN'), tr('%s levanta el pie delante tuyo', driverName(i)), me.lapCount + 1)
+    announce(1, tr('ATENCIÓN'), tr('%s reduce la velocidad adelante por sanción', driverName(i)), me.lapCount + 1)
     S.flag = { kind = 'yellow', untilTime = clock + 5 }
   end
 end
@@ -1175,7 +1176,7 @@ local function disqualify(i, car)
   local d = D(i)
   d.dq = true
   if i == 0 then
-    announce(3, tr('DESCALIFICADO'), tr('Pasaste el máximo de %s puntos de incidente (llevas %sx)', cfg.incDQ, d.points),
+    announce(3, tr('DESCALIFICADO'), tr('Límite de %s puntos de incidente superado (total %sx)', cfg.incDQ, d.points),
       car.lapCount + 1)
     share(3, tr('descalificado con %s puntos de incidente', d.points))
   else
@@ -1233,14 +1234,14 @@ end
 
 local function ptsText(i, add)
   if not cfg.incEnabled then return '' end
-  return tr('+%sx de incidente (llevas %sx)', add, D(i).points)
+  return tr('+%sx de incidente (total %sx)', add, D(i).points)
 end
 
 -- Texto para el aviso de un incidente: puntos sumados, o por que no sumo.
 local function incidentDetail(i, add)
   if not cfg.incEnabled then return '' end
   if add > 0 then return ptsText(i, add) end
-  return tr('Sin puntos extra: ya contaba un incidente mayor (llevas %sx)', D(i).points)
+  return tr('Sin puntos adicionales: ya contaba un incidente mayor (total %sx)', D(i).points)
 end
 
 -- true si el auto va sin control: trompeado hace poco o deslizando de lado ahora mismo
@@ -1258,14 +1259,14 @@ local function registerCut(i, car, d, add, gain)
   d.tlCuts = d.tlCuts + 1
   local lap = car.lapCount + 1
   local pts = add > 0 and ptsText(i, add) or ''
-  local what = gain and tr('Atajo con ventaja') or tr('Saliste de la pista')
+  local what = gain and tr('Salida de pista con ventaja') or tr('Auto fuera de los límites de pista')
 
   if not penaltiesActive() then
     if i == 0 then
       if sessionMode() == 'qualy' then
         invalidateLap(car, tr('Límites de pista'))
       else
-        announce(1, tr('LÍMITES DE PISTA'), tr('Salida número %s. En práctica solo se cuenta', d.tlCuts), lap)
+        announce(1, tr('LÍMITES DE PISTA'), tr('Salida de pista %s. Sin sanción en práctica', d.tlCuts), lap)
       end
     end
     return
@@ -1280,8 +1281,8 @@ local function registerCut(i, car, d, add, gain)
   if d.tlWarnings <= cfg.tlWarnings then
     if i == 0 then
       local left = cfg.tlWarnings - d.tlWarnings
-      local detail = left > 0 and (what .. '. ' .. (left == 1 and tr('Te queda 1 aviso') or tr('Te quedan %s avisos', left)))
-        or (what .. '. ' .. tr('La próxima salida es sanción'))
+      local detail = left > 0 and (what .. '. ' .. (left == 1 and tr('Queda 1 aviso') or tr('Quedan %s avisos', left)))
+        or (what .. '. ' .. tr('Próxima infracción: sanción'))
       if pts ~= '' then detail = detail .. '. ' .. pts end
       announce(1, tr('AVISO %s/%s LÍMITES DE PISTA', d.tlWarnings, cfg.tlWarnings), detail, lap)
       share(1, tr('aviso %s/%s por limites de pista', d.tlWarnings, cfg.tlWarnings))
@@ -1324,7 +1325,7 @@ local function checkCutGain(dt, i, car, d, out)
     d.cutLast = clock
     registerCut(i, car, d, 0, true)
   elseif i == 0 then
-    note(0, tr('Salida de pista sin ventaja: soltaste a tiempo'), car.lapCount + 1, false)
+    note(0, tr('Salida de pista sin ventaja. Sin sanción'), car.lapCount + 1, false)
   end
 end
 
@@ -1446,7 +1447,7 @@ local function checkPitSpeed(dt, car)
     if car.speedKmh > S.pitTopSpeed then S.pitTopSpeed = car.speedKmh end
     if S.pitTimer > 0.5 then
       S.pitFlagged = true
-      local reason = tr('Exceso en pits: %s km/h (límite %s)', round(S.pitTopSpeed), cfg.pitLimit)
+      local reason = tr('Exceso de velocidad en pits: %s km/h (límite %s)', round(S.pitTopSpeed), cfg.pitLimit)
       if penaltiesActive() and cfg.tiers then
         local top = S.pitTopSpeed
         if top < RP.pit1 then issuePenalty(KIND_DT, reason, car)
@@ -1470,7 +1471,7 @@ local function checkJumpStart(sim, car)
     S.jumpChecked = true
     if S.jumpTop then
       -- escala de Real Penalty: cuenta la velocidad maxima alcanzada antes de la luz verde
-      local reason = tr('Salida en falso (%s km/h antes de la luz verde)', round(S.jumpTop))
+      local reason = tr('Largada en falso (%s km/h antes de la luz verde)', round(S.jumpTop))
       if S.jumpTop < RP.jump1 then issuePenalty(KIND_DT, reason, car)
       elseif S.jumpTop < RP.jump2 then issuePenalty(KIND_SG, reason, car, 1, RP.sgSec)
       else issuePenalty(KIND_DQ, reason, car) end
@@ -1489,11 +1490,11 @@ local function checkJumpStart(sim, car)
   if car.speedKmh > 3 and dist(car.position, S.jumpRef) > 0.8 then
     if cfg.tiers and penaltiesActive() then
       S.jumpTop = car.speedKmh
-      announce(2, tr('SALIDA EN FALSO'), tr('Te moviste antes de la luz verde. La sanción depende de la velocidad que alcances'), 1)
+      announce(2, tr('LARGADA EN FALSO'), tr('Movimiento antes de la luz verde. La sanción depende de la velocidad alcanzada'), 1)
       return
     end
     S.jumpChecked = true
-    issuePenalty(cfg.jumpPenalty, tr('Salida en falso'), car)
+    issuePenalty(cfg.jumpPenalty, tr('Largada en falso'), car)
   end
 end
 
@@ -1524,7 +1525,7 @@ local function verdictBody(g, v, level, upgraded)
     if g == 0 and sessionMode() == 'qualy' then
       invalidateLap(carG, what)
     elseif playerInvolved then
-      announce(1, tr('CONTACTO'), tr('%s. En esta sesión solo se cuenta', what), lap)
+      announce(1, tr('CONTACTO'), tr('%s. Sin sanción en esta sesión', what), lap)
     end
     return
   end
@@ -1566,7 +1567,7 @@ local function verdict(g, v, level, upgraded)
     -- online, al otro piloto lo juzga su propia app
     local me = ac.getCar(0)
     if v == 0 and me then
-      note(4, tr('Contacto con %s: la sanción la decide su Steward', driverName(g)), me.lapCount + 1, false)
+      note(4, tr('Contacto con %s. La sanción la resuelve su Steward', driverName(g)), me.lapCount + 1, false)
     end
     return
   end
@@ -1600,7 +1601,7 @@ local function carContact(a, b)
   addLog(string.format('Contacto %s - %s  %.0f km/h relativos  (%s)', driverName(a), driverName(b), rel, LEVEL_NAMES[level]))
 
   if level == 0 then
-    if playerInvolved then pushEvent(4, tr('Roce con %s, sin sanción', driverName(other)), lap, false) end
+    if playerInvolved then pushEvent(4, tr('Contacto leve con %s. Sin sanción', driverName(other)), lap, false) end
     return
   end
 
@@ -1644,7 +1645,7 @@ local function carContact(a, b)
       if clock >= db.victimUntil then addIncident(b, carB, cfg.incContact) end
     end
     if playerInvolved then
-      announce(1, tr('INCIDENTE DE CARRERA'), tr('Contacto lado a lado con %s, sin sanción', driverName(other)), lap)
+      announce(1, tr('INCIDENTE DE CARRERA'), tr('Contacto lado a lado con %s. Sin sanción', driverName(other)), lap)
     end
     return
   end
@@ -1802,12 +1803,12 @@ local function updateWallWatch(i, car, dt)
 end
 
 -- ---------------------------------------------------------------------------
--- 8b. SALIDA LANZADA
+-- 8b. LARGADA LANZADA
 --     El juego siempre larga con semaforo. Con esta opcion, la primera vuelta es de formacion:
 --     se mantiene el puesto y la velocidad, y la carrera se larga cuando el lider cruza la meta.
 -- ---------------------------------------------------------------------------
 
-local GRID_GAP = 10   -- metros entre un auto y el siguiente en la fila de la salida corta
+local GRID_GAP = 10   -- metros entre un auto y el siguiente en la fila de la largada corta
 -- Fila doble: los autos van de a dos, uno al lado del otro. ROW_GAP es la distancia entre una fila y la siguiente
 -- y LANE la distancia de cada auto al centro de la pareja. La IA que queda lejos de su linea no arranca (en Spa
 -- arranco a 3 m y no a 8 m): por eso la pareja va cerca de esa linea y no al centro de la pista. EDGE es lo minimo
@@ -1934,7 +1935,7 @@ function FORM2.pickStart(len, n)
     FORM2.startMeters(), ok and math.deg(bestDev) or -1))
 end
 
--- Salida lanzada corta: pone un auto en su lugar de la fila. Solo funciona si el juego deja mover autos.
+-- Largada lanzada corta: pone un auto en su lugar de la fila. Solo funciona si el juego deja mover autos.
 local function placeInFormation(i, slot, len)
   local meters, side = FORM2.spot(slot, cfg.formTwoWide)
   local sp = 1 - meters / len
@@ -1967,7 +1968,7 @@ local function placeInFormation(i, slot, len)
   end)
 end
 
--- RS: salida lanzada offline (fila en la cuenta regresiva, IA en orden) y avance de cada auto en la carrera.
+-- RS: largada lanzada offline (fila en la cuenta regresiva, IA en orden) y avance de cada auto en la carrera.
 
 -- posicion en la pista (0 a 1) del lugar "slot" de la fila
 function RS.slotSpline(slot, len)
@@ -1976,8 +1977,8 @@ function RS.slotSpline(slot, len)
 end
 
 -- Avance de cada auto en vueltas, medido por la app. No usa el contador de vueltas del juego, que despues de
--- una salida corta no siempre coincide entre autos. Un salto grande de un cuadro a otro es un teletransporte
--- (la fila de la salida corta, el envio a pits) y no se cuenta.
+-- una largada corta no siempre coincide entre autos. Un salto grande de un cuadro a otro es un teletransporte
+-- (la fila de la largada corta, el envio a pits) y no se cuenta.
 function RS.progress(sim, n)
   local len = (sim.trackLengthM and sim.trackLengthM > 100) and sim.trackLengthM or 4000
   S.prog = S.prog or {}
@@ -2036,7 +2037,7 @@ function RS.placeAll(n, len, skipNear)
   return moved
 end
 
--- Offline, salida corta: los autos van a la fila apenas carga la carrera, durante la cuenta regresiva,
+-- Offline, largada corta: los autos van a la fila apenas carga la carrera, durante la cuenta regresiva,
 -- y el jugador espera las luces ahi con los controles bloqueados. Asi nadie aparece en la grilla.
 function RS.preStart(sim, car, n)
   if online or cfg.startMode ~= 2 or not cfg.formShort or not isRace(sim) or not penaltiesActive() then return end
@@ -2157,7 +2158,7 @@ function RS.aiFollow(dt, f, n)
   local mySlot = f.grid or 1
   local stuck, anyMoving = 0, false
   f.stuckList = {}
-  -- lider de la IA en la salida corta: sube de velocidad de a poco y afloja si la fila se estira, para que el
+  -- lider de la IA en la largada corta: sube de velocidad de a poco y afloja si la fila se estira, para que el
   -- pelotón llegue junto a la verde (antes los de adelante se iban a 60 km/h mientras los de atras arrancaban)
   f.leadCap = nil
   if f.phase == 'formation' and f.short and #f.order > 1 then
@@ -2172,7 +2173,7 @@ function RS.aiFollow(dt, f, n)
   for p, i in ipairs(f.order) do
     local c = i ~= 0 and not f.freed[i] and ac.getCar(i) or nil
     if c then
-      -- cruce de la meta: en la salida corta se ve en la posicion en la pista (el contador del juego puede no
+      -- cruce de la meta: en la largada corta se ve en la posicion en la pista (el contador del juego puede no
       -- subir); en la vuelta completa, en el contador de vueltas (el primer paso por la meta no cuenta)
       local prev = f.prevSp[i]
       if f.short and prev and prev > 0.8 and c.splinePosition < 0.2 then f.crossed[i] = true end
@@ -2325,7 +2326,7 @@ local function updateRolling(dt, sim, car, n)
         f.aiCapped = true
       else
         S.form = { phase = 'done' }
-        announce(1, tr('SALIDA LANZADA NO DISPONIBLE'), tr('Esta pista no permite controlar a la IA. Se usa la salida parada'), 1)
+        announce(1, tr('LARGADA LANZADA NO DISPONIBLE'), tr('Esta pista no permite controlar a la IA. Se usa la largada parada'), 1)
         return
       end
     end
@@ -2338,11 +2339,11 @@ local function updateRolling(dt, sim, car, n)
       RS.placeAll(n, trackLen(sim), S.prePlaced)
     end
     if f.short then
-      announce(1, tr('SALIDA LANZADA'),
-        tr('Mantén tu puesto y no pases de %s km/h. Se larga cuando el líder llegue a la meta', cfg.formSpeed), 1)
+      announce(1, tr('LARGADA LANZADA'),
+        tr('Mantén la posición. Máximo %s km/h. Bandera verde cuando el líder llegue a la meta', cfg.formSpeed), 1)
     else
       announce(1, tr('VUELTA DE FORMACIÓN'),
-        tr('Mantén tu puesto y no pases de %s km/h. Se larga cuando el líder cruce la meta', cfg.formSpeed), 1)
+        tr('Mantén la posición. Máximo %s km/h. Bandera verde cuando el líder cruce la meta', cfg.formSpeed), 1)
     end
     if S.prePlaced or online then RS.pickRadar(f, n) end
     S.flag = { kind = 'yellow', untilTime = clock + 7 }
@@ -2361,7 +2362,7 @@ local function updateRolling(dt, sim, car, n)
         -- la verde sale un poco antes de la meta, para que el auto ya este libre al cruzarla
         local early = cfg.formGreen > 0 and sp >= 1 - cfg.formGreen / len
         if f.short then
-          -- salida corta: cuenta el auto que ya esta en la fila, antes del punto de la verde
+          -- largada corta: cuenta el auto que ya esta en la fila, antes del punto de la verde
           if clock - f.startAt > 1.5 and not early and sp < 0.999 and sp > 1 - (FORM2.startMeters() + 400) / len then f.mid[i] = true end
         elseif sp > 0.4 and sp < 0.7 then
           f.mid[i] = true
@@ -2370,14 +2371,14 @@ local function updateRolling(dt, sim, car, n)
         if rolling and (c.lapCount >= 1 or (f.mid[i] and (sp < 0.15 or early))) then leaderCrossed = true end
       end
     end
-    -- salida corta: si a los 3 segundos este auto no esta en la fila, nadie lo movio (no hay script del servidor
+    -- largada corta: si a los 3 segundos este auto no esta en la fila, nadie lo movio (no hay script del servidor
     -- ni permiso en la pista): se sigue como una vuelta de formacion completa
     if f.short and not f.checked and clock - f.startAt > 3 then
       f.checked = true
       if not f.mid[0] then
         f.short = false
         f.mid = {}
-        note(1, tr('Salida corta no disponible aquí: vuelta de formación completa'), 1, false)
+        note(1, tr('Largada corta no disponible aquí: vuelta de formación completa'), 1, false)
       end
     end
     if leaderCrossed then
@@ -2385,7 +2386,7 @@ local function updateRolling(dt, sim, car, n)
       f.greenAt = clock
       S.lights = { start = clock }
       announce(0, tr('BANDERA VERDE'), car.lapCount >= 1 and tr('Carrera lanzada')
-        or tr('Carrera lanzada. Puedes adelantar después de cruzar la meta'), 1)
+        or tr('Carrera lanzada. Adelantamientos permitidos después de la meta'), 1)
     else
       if car.speedKmh > cfg.formSpeed + 10 and not car.isInPitlane then
         f.overT = f.overT + dt
@@ -2410,7 +2411,7 @@ local function updateRolling(dt, sim, car, n)
     f.phase = 'done'
     return
   end
-  -- en la salida corta se dan unos segundos para que todos queden en su lugar de la fila
+  -- en la largada corta se dan unos segundos para que todos queden en su lugar de la fila
   if f.short and clock - f.startAt < 4 then return end
   if not S.giveback then
     for _, j in ipairs(f.ahead) do
@@ -2462,9 +2463,9 @@ applyControl = function (state, speed, who)
   local lap = car and (car.lapCount + 1) or nil
   local by = who and tr('. Orden de %s', who) or ''
   if state == 1 then
-    announce(1, tr('AMARILLA TOTAL'), tr('Máximo %s km/h y prohibido adelantar', speed) .. by, lap, 'fcy')
+    announce(1, tr('AMARILLA TOTAL'), tr('Máximo %s km/h. Prohibido adelantar', speed) .. by, lap, 'fcy')
   elseif state == 2 then
-    announce(3, tr('BANDERA ROJA'), tr('Sesión detenida: máximo %s km/h, sin adelantar, vuelve a pits', speed) .. by, lap, 'red')
+    announce(3, tr('BANDERA ROJA'), tr('Sesión detenida. Máximo %s km/h, prohibido adelantar, regresa a pits', speed) .. by, lap, 'red')
   else
     S.rfs.greenUntil = clock + 6
     announce(0, tr('BANDERA VERDE'), tr('Pista libre') .. by, lap, 'green')
@@ -2579,8 +2580,8 @@ local function updateFlags(dt, sim, car, n, race, laps)
       r.blueJ = blueJ
       if clock - (r.blueMsg or -100) > 15 or r.blueMsgJ ~= blueJ then
         r.blueMsg, r.blueMsgJ = clock, blueJ
-        announce(1, tr('BANDERA AZUL'), race and tr('Deja pasar a %s, te saca una vuelta', driverName(blueJ))
-          or tr('Deja pasar a %s, viene más rápido', driverName(blueJ)),
+        announce(1, tr('BANDERA AZUL'), race and tr('Cede el paso a %s, te lleva una vuelta', driverName(blueJ))
+          or tr('Cede el paso a %s, viene más rápido', driverName(blueJ)),
           lap, 'blue')
       end
     end
@@ -2588,7 +2589,7 @@ local function updateFlags(dt, sim, car, n, race, laps)
     r.blueT = r.blueT + dt
     if race and cfg.bfPenalty ~= KIND_NONE and r.blueT > cfg.bfSec and not r.bluePunished[blueJ] then
       r.bluePunished[blueJ] = true
-      issuePenalty(cfg.bfPenalty, tr('No cediste el paso a %s con bandera azul', driverName(blueJ)), car)
+      issuePenalty(cfg.bfPenalty, tr('Bandera azul ignorada ante %s', driverName(blueJ)), car)
     end
   elseif clock >= r.blueUntil then
     r.blueJ = nil
@@ -2723,6 +2724,7 @@ local function announceWinner(sim, car)
   end
   if not allIn and clock - S.finishedAt < 12 then return end
   S.winnerDone = true
+  S.resultsAt = clock
   local rows = standings(sim)
   local w = rows[1]
   if not w or w.d.dq or not w.total then return end
@@ -3005,6 +3007,11 @@ if stored.uiVersion < 6 then
   stored.uiVersion = 6
   stored.hudTheme = 3
 end
+-- 2.3: estilo Resistencia. Todos parten con el una vez; los demas siguen en Pantalla.
+if stored.uiVersion < 7 then
+  stored.uiVersion = 7
+  stored.hudTheme = 4
+end
 
 -- ---------------------------------------------------------------------------
 -- 11. PANEL EN PANTALLA
@@ -3072,7 +3079,7 @@ local function aiStatusText()
     elseif serverAuth ~= 0 and isAdmin() then rules = tr('eres el administrador')
     elseif lockedNow then rules = tr('reglamento por defecto, a la espera del administrador')
     elseif stored.director then rules = tr('eres el director de carrera') end
-    if serverOverride then rules = rules .. tr(', salida impuesta por el servidor')
+    if serverOverride then rules = rules .. tr(', largada impuesta por el servidor')
     elseif serverLinked then rules = rules .. tr(', enlazado con el script del servidor') end
     return tr('Online: %s pilotos más con Steward, %s', count, rules), net.ok and COL_GREEN or COL_YELLOW
   end
@@ -3105,7 +3112,7 @@ function script.windowMain(dt)
   elseif sessionMode() == 'qualy' then
     ui.textColored(sessionName(sim) .. tr(' - solo se invalida la vuelta'), COL_YELLOW)
   else
-    ui.textColored(sessionName(sim) .. tr(' - solo se cuenta, sin sanciones'), COL_YELLOW)
+    ui.textColored(sessionName(sim) .. tr(' - sin sanciones, solo se registra'), COL_YELLOW)
   end
 
   if RS.oldApp then
@@ -3195,53 +3202,6 @@ function script.windowMain(dt)
   ui.popFont()
 end
 
--- Segunda ventana: clasificacion con incidentes y sanciones de todos.
-function script.windowStandings(dt)
-  local sim = ac.getSim()
-  local rows, corrected = standings(sim)
-  ui.textColored(corrected and tr('Clasificación corregida con sanciones') or tr('Orden en pista (se corrige al terminar la carrera)'),
-    corrected and COL_GREEN or COL_DIM)
-  ui.columns(5)
-  ui.setColumnWidth(0, 36)
-  ui.setColumnWidth(1, 170)
-  ui.setColumnWidth(2, 50)
-  ui.setColumnWidth(3, 80)
-  ui.textColored('Pos', COL_DIM) ui.nextColumn()
-  ui.textColored(tr('Piloto'), COL_DIM) ui.nextColumn()
-  ui.textColored('Inc', COL_DIM) ui.nextColumn()
-  ui.textColored(tr('Sanción'), COL_DIM) ui.nextColumn()
-  ui.textColored(tr('Tiempo'), COL_DIM) ui.nextColumn()
-  local leader = nil
-  for pos, r in ipairs(rows) do
-    local color = r.i == 0 and COL_YELLOW or COL_WHITE
-    ui.textColored(r.d.dq and 'DSQ' or tostring(corrected and pos or r.pos), color) ui.nextColumn()
-    ui.textColored(r.name, color) ui.nextColumn()
-    if r.noApp then
-      ui.textColored(tr('sin app'), COL_DIM) ui.nextColumn()
-    else
-      ui.textColored(r.d.points .. 'x', r.d.points > 0 and COL_YELLOW or COL_DIM) ui.nextColumn()
-    end
-    local pen = ''
-    if r.d.timePenalty > 0 then pen = '+' .. r.d.timePenalty .. ' s' end
-    if r.pending then
-      pen = pen .. (pen ~= '' and ' ' or '') .. (r.pending.kind == KIND_LIFT and tr('debe levantar') or tr('debe pits'))
-    end
-    ui.textColored(pen ~= '' and pen or '-', pen ~= '' and COL_ORANGE or COL_DIM) ui.nextColumn()
-    local t = '-'
-    if corrected and r.total then
-      if not leader then
-        leader = r
-        t = tr('ganador')
-      elseif r.laps < leader.laps then
-        t = tr('+%s v', leader.laps - r.laps)
-      else
-        t = string.format('%s+%.1f s', r.d.estimated and '~' or '', r.total - leader.total)
-      end
-    end
-    ui.textColored(t, COL_DIM) ui.nextColumn()
-  end
-  ui.columns(1)
-end
 
 -- ---------------------------------------------------------------------------
 -- 12. INDICADORES SUELTOS (cada uno es una ventana transparente que se puede mover)
@@ -3293,6 +3253,13 @@ HX.PAL = {
     head = hex('#22111a', 0.94), well = hex('#28121a', 0.96), border = hex('#ff7a7a', 0.22), shine = rgbm(1, 1, 1, 0.12),
     glow = hex('#e10600'), stripe = rgbm(1, 1, 1, 0.22), brand = hex('#ff3b30'), sel = hex('#e10600'),
     green = hex('#4fd18b'), yellow = hex('#ffcc3d'), orange = hex('#ff9a4d'), red = hex('#ff5468'), blue = hex('#6f9bff'), purple = hex('#b98bff') },
+  -- 2.3: Resistencia. Al estilo de las transmisiones de carreras de resistencia: bloques negros de esquinas
+  -- rectas con el borde derecho inclinado, una linea roja arriba, una franja del color del aviso a la izquierda
+  -- y titulos en mayusculas.
+  [4] = { ink = hex('#ffffff'), soft = hex('#c3c7cf'), muted = hex('#7d828c'), line = hex('#30343c'), bg = hex('#0c0d10', 0.93),
+    head = hex('#16181d', 0.95), well = hex('#050608', 0.96), border = rgbm(1, 1, 1, 0.10), shine = rgbm(1, 1, 1, 0.08),
+    brand = hex('#e4002b'), sel = hex('#e4002b'),
+    green = hex('#3ddc84'), yellow = hex('#ffd21f'), orange = hex('#ff9438'), red = hex('#ff4d5e'), blue = hex('#5cb8ff'), purple = hex('#b08cff') },
 }
 HX.c = HX.PAL[1]
 HX.solid = true
@@ -3301,11 +3268,11 @@ function HX.refreshScreen()
   local ok, size = pcall(function () return ac.getUI().windowSize end)
   if ok and size and size.y > 100 then HX.k = math.max(0.7, math.min(3, size.y / 1080)) end
   local theme = cfg.hudTheme
-  if theme ~= 0 and theme ~= 2 and theme ~= 3 then theme = 1 end
+  if theme ~= 0 and theme ~= 2 and theme ~= 3 and theme ~= 4 then theme = 1 end
   HX.theme = theme
   HX.c = HX.PAL[theme]
   HX.solid = theme ~= 0
-  HX.dark = theme >= 2          -- Medianoche y Cristal comparten forma: pozo para el icono, marca de la app, iconos oscuros
+  HX.dark = theme >= 2          -- Medianoche, Cristal y Resistencia comparten forma: pozo para el icono, marca de la app, iconos oscuros
 end
 -- HX.es: tamano propio del indicador que se esta dibujando (Pantalla > Acomodar)
 local function hs(v) return v * cfg.hudScale * HX.k * HX.es end
@@ -3355,6 +3322,13 @@ function HX.initFonts()
   else
     HX.F.race = { reg = HX.F.reg, bold = HX.F.bold, wide = HX.F.bold }
   end
+  -- letra de Resistencia (2.3): Barlow Condensed en cursiva (licencia OFL), angosta e inclinada como la de las
+  -- transmisiones de resistencia. La carpeta solo trae las cursivas, asi que el juego las elige por el peso.
+  if here and io.fileExists(here .. '/fonts/BarlowCondensed-600i.ttf') and io.fileExists(here .. '/fonts/BarlowCondensed-500i.ttf') then
+    HX.F.endu = { reg = 'Barlow Condensed:./fonts;Weight=Medium', bold = 'Barlow Condensed:./fonts;Weight=SemiBold' }
+  else
+    HX.F.endu = { reg = HX.F.race.reg, bold = HX.F.race.bold }
+  end
 end
 
 -- bold: true = etiqueta en negrita, false = texto normal, 'serif' = titulo, 'num' = numero grande.
@@ -3366,6 +3340,11 @@ function HX.font(bold)
     if bold == 'serif' or bold == 'num' then return HX.F.race.wide end
     if bold == true then return HX.F.race.bold end
     return HX.F.race.reg
+  end
+  -- Resistencia: Barlow Condensed cursiva; titulos, numeros y etiquetas en seminegrita
+  if HX.theme == 4 then
+    if bold then return HX.F.endu.bold end
+    return HX.F.endu.reg
   end
   if HX.theme == 2 then
     if bold == 'serif' then return HX.F.reg end
@@ -3382,7 +3361,8 @@ end
 -- Las palabras con numeros (P3, 1/6) y las siglas cortas (DT, SG, DSQ) quedan como estan.
 local SIGLAS = { DT = true, SG = true, DSQ = true, FCY = true, IA = true }
 function HX.sentence(text)
-  if not HX.solid then return text end
+  -- sin fondo y Resistencia: los titulos quedan en mayusculas
+  if not HX.solid or HX.theme == 4 then return text end
   local first = true
   return (text:gsub('[^%s]+', function (word)
     local keep = word:find('%d') or SIGLAS[word] or word:find('^[%+%-]')
@@ -3450,6 +3430,15 @@ end
 local function panel(x, y, w, h, alpha, color, radius)
   if not HX.solid then return end
   local a = alpha or 1
+  if HX.theme == 4 then
+    -- Resistencia: bloque de esquinas rectas, borde derecho inclinado y una linea del color de la marca arriba
+    local k = math.min(hs(12), h * 0.4)
+    local bg = fade(color or HX.c.bg, a)
+    ui.drawRectFilled(vec2(x, y), vec2(x + w, y + h), bg)
+    ui.drawTriangleFilled(vec2(x + w, y), vec2(x + w + k, y), vec2(x + w, y + h), bg)
+    ui.drawRectFilled(vec2(x, y), vec2(x + w + k, y + math.max(2, hs(2))), fade(HX.c.brand, a))
+    return
+  end
   if HX.dark then
     -- Medianoche: sin sombra; un borde de un pixel y una linea de brillo arriba, por dentro
     -- Cristal: lo mismo, mas redondeado y con un brillo rojo que se desvanece hacia abajo
@@ -3476,8 +3465,9 @@ end
 function HX.well(x, y, w, h, alpha, color)
   if not HX.dark then return end
   local a = alpha or 1
-  ui.drawRectFilled(vec2(x, y), vec2(x + w, y + h), fade(HX.c.well, a), hs(10))
-  ui.drawRect(vec2(x, y), vec2(x + w, y + h), fade(color and fade(color, 0.55) or HX.c.border, a), hs(10), nil, 1)
+  local r = hs(HX.theme == 4 and 2 or 10)
+  ui.drawRectFilled(vec2(x, y), vec2(x + w, y + h), fade(HX.c.well, a), r)
+  ui.drawRect(vec2(x, y), vec2(x + w, y + h), fade(color and fade(color, 0.55) or HX.c.border, a), r, nil, 1)
 end
 
 -- Relleno de una barra. En Cristal lleva franjas diagonales claras encima, recortadas al tamano de la barra.
@@ -3499,6 +3489,11 @@ end
 -- marca de color: una linea fina a la izquierda del texto, en vez de la franja gruesa de la 1.x
 function HX.accent(x, y, h, color, alpha)
   if not HX.solid then return end
+  if HX.theme == 4 then
+    -- Resistencia: franja de todo el alto pegada al borde izquierdo
+    ui.drawRectFilled(vec2(x, y + math.max(2, hs(2))), vec2(x + hs(4), y + h), fade(color, alpha or 1))
+    return
+  end
   if HX.dark then
     -- Medianoche y Cristal: una marca mas corta y delgada, centrada
     local m = math.max(hs(10), h * 0.28)
@@ -3613,7 +3608,7 @@ local function drawHudMessage(c)
     kind = D(0).dq and 'dq' or ((S.flag and S.flag.kind) or 'warn')
     alpha = math.max(0, math.min(1, (clock - (b.start or 0)) / 0.15, (b.untilTime - clock) / 0.6))
   elseif cfg.hudPlace then
-    title, detail, level, kind, alpha = tr('AVISO DEL COMISARIO'), tr('Aquí aparece lo que pasó y por qué'), 1, 'warn', 1
+    title, detail, level, kind, alpha = tr('AVISO DEL COMISARIO'), tr('Aquí se muestra el incidente y su motivo'), 1, 'warn', 1
   else
     return
   end
@@ -3675,11 +3670,11 @@ local function drawHudStart(c)
   local limit, label, sub = nil, nil, nil
   local f = S.form
   if f and f.phase == 'formation' then
-    limit, label, sub = cfg.formSpeed, f.short and tr('SALIDA LANZADA') or tr('VUELTA DE FORMACIÓN'), tr('MANTÉN P%s', tostring(f.grid or ''))
+    limit, label, sub = cfg.formSpeed, f.short and tr('LARGADA LANZADA') or tr('VUELTA DE FORMACIÓN'), tr('MANTÉN P%s', tostring(f.grid or ''))
   elseif cfg.flEnabled and S.ctl.state ~= 0 then
     limit, label, sub = S.ctl.speed, S.ctl.state == 2 and tr('BANDERA ROJA') or tr('AMARILLA TOTAL'), tr('NO ADELANTAR')
   elseif cfg.hudPlace then
-    limit, label, sub = cfg.formSpeed, tr('SALIDA LANZADA'), tr('MANTÉN P%s', 3)
+    limit, label, sub = cfg.formSpeed, tr('LARGADA LANZADA'), tr('MANTÉN P%s', 3)
   end
   if not limit then
     if y > c.y then return w, y - c.y - hs(6) end     -- solo el semaforo
@@ -3802,7 +3797,7 @@ function RS.drawLane(c, y, w, lane, off, half)
   local wrong = off and ((lane < 0 and off > 0.8) or (lane > 0 and off < -0.8))
   local text
   if wrong then
-    text = lane < 0 and tr('PÁSATE A LA IZQUIERDA') or tr('PÁSATE A LA DERECHA')
+    text = lane < 0 and tr('TOMA EL CARRIL IZQUIERDO') or tr('TOMA EL CARRIL DERECHO')
   else
     text = lane < 0 and tr('CARRIL IZQUIERDO') or tr('CARRIL DERECHO')
   end
@@ -3886,10 +3881,11 @@ local function drawHudPenalty(c)
 
   if d.dq then
     head, title, icon = tr('DESCALIFICADO'), tr('BANDERA NEGRA'), 'dq'
-    line = tr('Quedas en pits, con el auto bloqueado')
+    -- offline, sin permiso de la pista, la app no puede llevar el auto a pits ni bloquearlo
+    line = (online or physicsOk()) and tr('Auto retenido en pits') or tr('Regresa a pits. Tus vueltas ya no cuentan')
   elseif gb then
     head, title, color, icon = tr('ORDEN DEL COMISARIO'), tr('DEVUELVE LA POSICIÓN'), HX.c.orange, 'giveback'
-    line = tr('Deja pasar a %s', gb.name)
+    line = tr('Cede la posición a %s', gb.name)
     local left = math.max(0, gb.deadline - clock)
     bar, barText = left / gb.total, string.format('%.0f s', left)
   elseif p and p.kind == KIND_LIFT then
@@ -3910,7 +3906,7 @@ local function drawHudPenalty(c)
     line = p.phase == 'in' and tr('Sigue sin parar hasta salir de pits') or tr('Pasa por pits sin parar')
     lapsLeft = math.max(0, p.lapIssued + cfg.dtLaps - car.lapCount)
   elseif cfg.hudPlace then
-    title, line, lapsLeft = 'DRIVE-THROUGH', tr('Aquí aparece lo que tienes que cumplir'), cfg.dtLaps
+    title, line, lapsLeft = 'DRIVE-THROUGH', tr('Aquí se muestra la sanción por cumplir'), cfg.dtLaps
   else
     return
   end
@@ -3947,7 +3943,7 @@ local function drawHudPenalty(c)
     txt(barText, hs(13), x1 + full + hs(10), y - hs(1), HX.c.ink, true)
   elseif lapsLeft then
     -- una casilla por cada vuelta que queda para cumplir
-    local label = lapsLeft == 0 and tr('ÚLTIMA OPORTUNIDAD: ENTRA EN ESTA VUELTA') or tr('VUELTAS PARA CUMPLIR: %s', lapsLeft)
+    local label = lapsLeft == 0 and tr('ÚLTIMA VUELTA PARA CUMPLIR: ENTRA A PITS') or tr('VUELTAS PARA CUMPLIR: %s', lapsLeft)
     txt(label, hs(11), c.x + hs(18), y + hs(1), lapsLeft == 0 and HX.c.red or soft, true)
     local x = c.x + hs(18) + tw(label, hs(11), true) + hs(10)
     for k = 1, cfg.dtLaps do
@@ -4000,7 +3996,7 @@ local function drawHudStatus(c)
   else
     add(tr('PRÁCTICA'), HX.c.blue, true)
     sep()
-    add(tr('SOLO CUENTA'), HX.solid and HX.c.soft or HX.c.soft, false)
+    add(tr('SIN SANCIONES'), HX.solid and HX.c.soft or HX.c.soft, false)
   end
 
   local rf = S.rf
@@ -4067,7 +4063,12 @@ local function drawHudStatus(c)
   panel(c.x, c.y, w, h, 1, nil, h / 2)
   local x = c.x + pad + (HX.solid and hs(2) or 0)
   for _, it in ipairs(items) do
-    if it.brand then
+    if it.brand and HX.theme == 4 then
+      -- Resistencia: la marca es un bloque inclinado
+      local t, b, s = c.y + hs(10), c.y + h - hs(9), hs(4)
+      ui.drawTriangleFilled(vec2(x + s, t), vec2(x + hs(10), t), vec2(x, b), HX.c.brand)
+      ui.drawTriangleFilled(vec2(x + hs(10), t), vec2(x + hs(10) - s, b), vec2(x, b), HX.c.brand)
+    elseif it.brand then
       local cx, cy, r = x + hs(5), c.y + h / 2, hs(5)
       ui.drawTriangleFilled(vec2(cx, cy - r), vec2(cx + r, cy), vec2(cx - r, cy), HX.c.brand)
       ui.drawTriangleFilled(vec2(cx - r, cy), vec2(cx + r, cy), vec2(cx, cy + r), HX.c.brand)
@@ -4126,8 +4127,12 @@ function RS.frame(key, name)
   ui.popDWriteFont()
 end
 
--- Colores de las ventanas segun el estilo: Cristal en rojo F1, el resto con el coral de Medianoche
+-- Colores de las ventanas segun el estilo: Resistencia en negro y rojo, Cristal en rojo F1, el resto con el coral de Medianoche
 function RS.tint()
+  if cfg.hudTheme == 4 then
+    return { accent = '#e4002b', accent2 = '#ff4d5e', sel = '#5a0f1c', base = '#0c0d10', hover = '#16181d', active = '#24272e',
+      line = '#30343c', dim = '#7d828c', text = '#f2f3f5' }
+  end
   if cfg.hudTheme == 3 then
     return { accent = '#ff3b30', accent2 = '#ff7068', sel = '#5c1a1f', base = '#1a0e13', hover = '#26141b', active = '#331b23',
       line = '#4d262f', dim = '#8e7279', text = '#ffecee' }
@@ -4138,15 +4143,15 @@ end
 
 function RS.title()
   HX.initFonts()
-  if cfg.hudTheme == 2 or cfg.hudTheme == 3 then
-    -- Medianoche y Cristal: rombo con el color de la marca y el nombre en Inter
+  if cfg.hudTheme == 2 or cfg.hudTheme == 3 or cfg.hudTheme == 4 then
+    -- Medianoche, Cristal y Resistencia: rombo con el color de la marca y el nombre en Inter
     local p = ui.getCursor()
     local cx, cy, r = p.x + 6, p.y + 14, 5
     local brand = hex(RS.tint().accent)
     ui.drawTriangleFilled(vec2(cx, cy - r), vec2(cx + r, cy), vec2(cx - r, cy), brand)
     ui.drawTriangleFilled(vec2(cx - r, cy), vec2(cx + r, cy), vec2(cx, cy + r), brand)
     ui.setCursor(vec2(p.x + 18, p.y))
-    ui.pushDWriteFont(cfg.hudTheme == 3 and HX.F.race.wide or HX.F.bold)
+    ui.pushDWriteFont(cfg.hudTheme == 3 and HX.F.race.wide or (cfg.hudTheme == 4 and HX.F.endu.bold or HX.F.bold))
     ui.dwriteText('Steward', 21, rgbm(1, 1, 1, 1))
     ui.popDWriteFont()
     return
@@ -4154,6 +4159,128 @@ function RS.title()
   ui.pushDWriteFont(HX.F.serif)
   ui.dwriteText('Steward', 22, rgbm(1, 1, 1, 1))
   ui.popDWriteFont()
+end
+
+-- Segunda ventana: clasificacion con incidentes y sanciones de todos, dibujada como una torre de tiempos
+-- (bloque con la posicion, nombre, incidentes, sancion y diferencia). Toma los colores del estilo elegido.
+function script.windowStandings(dt)
+  local sim = ac.getSim()
+  local rows, corrected = standings(sim)
+  HX.initFonts()
+  local t = RS.tint()
+  local o = ui.getCursor()
+  local w = math.max(360, ui.availableSpaceX())
+  local rowH, y = 26, o.y
+  local cInc, cPen, cTime = w - 200, w - 152, w - 72
+  local dim = hex(t.dim)
+  local function put(text, size, x, yy, color)
+    ui.dwriteDrawText(text, size, vec2(px(o.x + x), px(yy)), color)
+  end
+  ui.pushDWriteFont(cfg.hudTheme == 4 and HX.F.endu.bold or (cfg.hudTheme == 3 and HX.F.race.bold or HX.F.bold))
+  put(corrected and tr('Clasificación corregida con sanciones') or tr('Orden en pista (se corrige al terminar la carrera)'),
+    14, 0, y, corrected and COL_GREEN or dim)
+  y = y + 24
+  put('Pos', 12, 4, y, dim)
+  put(tr('Piloto'), 12, 44, y, dim)
+  put('Inc', 12, cInc, y, dim)
+  put(tr('Sanción'), 12, cPen, y, dim)
+  put(tr('Tiempo'), 12, cTime, y, dim)
+  y = y + 18
+  local leader = nil
+  for pos, r in ipairs(rows) do
+    local me = r.i == 0
+    ui.drawRectFilled(vec2(o.x, y), vec2(o.x + w, y + rowH), hex(me and t.sel or (pos % 2 == 0 and t.hover or t.base)))
+    local block = hex(r.d.dq and t.line or (me and t.accent or t.active))
+    ui.drawRectFilled(vec2(o.x, y), vec2(o.x + 31, y + rowH), block)
+    ui.drawTriangleFilled(vec2(o.x + 31, y), vec2(o.x + 38, y), vec2(o.x + 31, y + rowH), block)
+    local ty = y + 5
+    put(r.d.dq and 'DSQ' or tostring(corrected and pos or r.pos), r.d.dq and 12 or 15, r.d.dq and 4 or 8, r.d.dq and ty + 2 or ty, COL_WHITE)
+    ui.pushClipRect(vec2(o.x + 44, y), vec2(o.x + cInc - 6, y + rowH))
+    put(r.name, 15, 44, ty, COL_WHITE)
+    ui.popClipRect()
+    if r.noApp then
+      put(tr('sin app'), 13, cInc, ty + 1, dim)
+    else
+      put(r.d.points .. 'x', 15, cInc, ty, r.d.points > 0 and COL_YELLOW or dim)
+    end
+    local pen = ''
+    if r.d.timePenalty > 0 then pen = '+' .. r.d.timePenalty .. ' s' end
+    if r.pending then
+      pen = pen .. (pen ~= '' and ' ' or '') .. (r.pending.kind == KIND_LIFT and tr('debe levantar') or tr('debe pits'))
+    end
+    put(pen ~= '' and pen or '-', pen:find('%a%a%a') and 12 or 15, cPen, pen:find('%a%a%a') and ty + 2 or ty, pen ~= '' and COL_ORANGE or dim)
+    local gap = '-'
+    if corrected and r.total then
+      if not leader then
+        leader = r
+        gap = tr('ganador')
+      elseif r.laps < leader.laps then
+        gap = tr('+%s v', leader.laps - r.laps)
+      else
+        gap = string.format('%s+%.1f s', r.d.estimated and '~' or '', r.total - leader.total)
+      end
+    end
+    put(gap, 14, cTime, ty, leader == r and COL_GREEN or dim)
+    y = y + rowH + 2
+  end
+  ui.popDWriteFont()
+  ui.setCursor(vec2(o.x, y))
+  ui.dummy(vec2(w, 1))
+end
+
+-- Resultado al terminar la carrera: los tres primeros con las sanciones ya aplicadas y el resumen del piloto.
+-- Aparece cuando se anuncia el ganador y se va solo a los 30 segundos.
+function RS.results(sim, size, cx, colBottom)
+  if not cfg.hudResults or not S.resultsAt or clock - S.resultsAt > 30 then return end
+  local rows = standings(sim)
+  if #rows == 0 then return end
+  local n = math.min(3, #rows)
+  local w, rowH = hs(440), hs(30)
+  local h = hs(34) + n * rowH + hs(56)
+  -- bajo la columna de indicadores; nunca mas arriba del 42% de la pantalla
+  local x, y = px(math.max(4, math.min(size.x - w - 4, cx - w / 2))), px(size.y * 0.42)
+  if not cfg.hudFree then y = px(math.min(size.y - h - 4, math.max(y, colBottom + hs(12)))) end
+  local low = HX.c.muted or HX.c.soft
+  panel(x, y, w, h, 1)
+  txt(tr('RESULTADO DE LA CARRERA'), hs(12), x + hs(16), y + hs(11), HX.c.soft, true)
+  local note = tr('CON SANCIONES')
+  txt(note, hs(11), x + w - hs(16) - tw(note, hs(11), true), y + hs(12), low, true)
+  local leader, mine = nil, nil
+  local ry = y + hs(34)
+  for pos, r in ipairs(rows) do
+    if r.i == 0 then mine = pos end
+    if pos <= n then
+      local first = pos == 1 and not r.d.dq
+      if HX.solid then
+        if r.i == 0 then ui.drawRectFilled(vec2(x, ry), vec2(x + w, ry + rowH - hs(2)), fade(HX.c.brand or HX.c.blue, 0.22)) end
+        ui.drawRectFilled(vec2(x + hs(12), ry + hs(3)), vec2(x + hs(46), ry + rowH - hs(5)), first and HX.c.yellow or HX.c.line)
+      end
+      txt(r.d.dq and 'DSQ' or ('P' .. pos), hs(13), x + hs(18), ry + hs(6),
+        (first and HX.solid) and rgbm(0.05, 0.05, 0.07, 1) or HX.c.ink, true)
+      txt(r.name, hs(17), x + hs(56), ry + hs(4), HX.c.ink, true)
+      local gap = '-'
+      if r.d.dq then
+        gap = tr('DESCALIFICADO')
+      elseif r.total then
+        if not leader then
+          leader = r
+          gap = RS.upper(tr('ganador'))
+        elseif r.laps < leader.laps then
+          gap = tr('+%s v', leader.laps - r.laps)
+        else
+          gap = string.format('+%.1f s', r.total - leader.total)
+        end
+      end
+      txt(gap, hs(14), x + w - hs(16) - tw(gap, hs(14), true), ry + hs(6), leader == r and HX.c.green or HX.c.soft, true)
+      ry = ry + rowH
+    end
+  end
+  if HX.solid then ui.drawRectFilled(vec2(x + hs(12), ry + hs(4)), vec2(x + w - hs(12), ry + hs(5)), HX.c.line) end
+  local d, car = D(0), ac.getCar(0)
+  local best = (car and car.bestLapTimeMs and car.bestLapTimeMs > 0) and lapStr(car.bestLapTimeMs) or '-'
+  txt(tr('TU CARRERA'), hs(11), x + hs(16), ry + hs(11), low, true)
+  txt(tr('%s · Sanción +%s s · Incidentes %sx · Mejor vuelta %s', d.dq and 'DSQ' or ('P' .. tostring(mine or '-')), d.timePenalty, d.points, best),
+    hs(15), x + hs(16), ry + hs(27), HX.c.ink, true)
 end
 
 function script.fullscreenUI(dt)
@@ -4203,6 +4330,7 @@ function script.fullscreenUI(dt)
       end
       HX.es = 1
     end
+    RS.results(ac.getSim(), size, cx, y)
     HX.flush()
   end)
   if not ok and lastError ~= tostring(err) then
@@ -4360,7 +4488,7 @@ end
 
 -- W junta las piezas de la ventana (un archivo Lua admite pocas variables sueltas).
 local W = { labelW = 280, ctlW = 250 }
--- El tipo de salida y sus valores no se tocan al restablecer: son eleccion de cada carrera.
+-- El tipo de largada y sus valores no se tocan al restablecer: son eleccion de cada carrera.
 W.keep = { startMode = true, formSpeed = true, formGreen = true, formShort = true, formStartM = true }
 
 -- Reglamento por defecto: los valores con que viene la app (ver la lista de ajustes al principio).
@@ -4514,7 +4642,7 @@ function W.tabStart(all)
   W.summary()
   W.hint(tr('Cada valor se cambia en las otras pestañas.'))
   if ui.button(tr('Restablecer el reglamento por defecto')) then W.resetRules() end
-  W.tip(tr('Vuelve a los valores con que viene la app. No cambia el tipo de salida ni la pantalla.'))
+  W.tip(tr('Vuelve a los valores con que viene la app. No cambia el tipo de largada ni la pantalla.'))
 
   W.section(tr('Carreras online'))
   if serverAuth == 0 then
@@ -4522,7 +4650,7 @@ function W.tabStart(all)
     W.tip(tr('Tu reglamento y tus banderas valen para todos en el servidor. Si nadie es director, cada piloto corre con sus propias reglas.'))
   end
   W.label(tr('Clave de administrador'),
-    tr('Solo si el servidor tiene una (adminPass en sus opciones). Quien la escriba fija el reglamento, el tipo de salida y las banderas; los demás no pueden cambiarlos ni apagar el comisario.'))
+    tr('Solo si el servidor tiene una (adminPass en sus opciones). Quien la escriba fija el reglamento, el tipo de largada y las banderas; los demás no pueden cambiarlos ni apagar el comisario.'))
   pcall(function ()
     local flags = ui.InputTextFlags and ui.InputTextFlags.Password or nil
     ui.setNextItemWidth(W.ctlW)
@@ -4536,21 +4664,21 @@ function W.tabRace(all)
   if serverOverride then
     ui.pushStyleColor(ui.StyleColor.Text, COL_YELLOW)
     ui.textWrapped(serverOverride.startMode == 2
-      and tr('El servidor tiene la salida bloqueada en lanzada (lockStart = 1). Lo que elijas aquí no se usa en este servidor.')
-      or tr('El servidor tiene la salida bloqueada en parada (lockStart = 1). Lo que elijas aquí no se usa en este servidor.'))
+      and tr('El servidor tiene la largada bloqueada en lanzada (lockStart = 1). Lo que elijas aquí no se usa en este servidor.')
+      or tr('El servidor tiene la largada bloqueada en parada (lockStart = 1). Lo que elijas aquí no se usa en este servidor.'))
     ui.popStyleColor()
   elseif serverLinked then
     ui.pushStyleColor(ui.StyleColor.Text, COL_GREEN)
-    ui.textWrapped(tr('Enlazado con el script del servidor: se usa el tipo de salida y la velocidad que elijas aquí.'))
+    ui.textWrapped(tr('Enlazado con el script del servidor: se usa el tipo de largada y la velocidad que elijas aquí.'))
     ui.popStyleColor()
   end
 
-  W.section(tr('Tipo de salida'))
-  W.radio(tr('Salida'), 'startMode', { tr('Parada'), tr('Lanzada') }, 1,
+  W.section(tr('Tipo de largada'))
+  W.radio(tr('Largada'), 'startMode', { tr('Parada'), tr('Lanzada') }, 1,
     tr('Parada: desde la grilla, con el semáforo del juego. Lanzada: los autos ruedan en fila hasta la bandera verde.'))
   if cfg.startMode == 2 or all then
     W.slider(tr('Velocidad máxima antes de la verde'), 'formSpeed', 60, 200, '%.0f km/h')
-    W.check(tr('Salida corta'), 'formShort',
+    W.check(tr('Largada corta'), 'formShort',
       tr('Los autos parten en fila cerca del final de la vuelta, sin dar la vuelta de formación completa. Online necesita el script del servidor.'))
     if cfg.formShort or all then
       W.slider(tr('El primero parte a'), 'formStartM', 200, 2000, tr('%.0f m de la meta'),
@@ -4564,16 +4692,16 @@ function W.tabRace(all)
       W.slider(tr('Bandera verde'), 'formGreen', 0, 250, tr('%.0f m antes de la meta'),
         tr('La verde sale un poco antes de la meta para que el auto ya esté libre al cruzarla. Adelantar, solo después de la meta.'))
     end
-    W.hint(tr('Sin salida corta, la primera vuelta es de formación y el juego la cuenta: conviene sumar una vuelta a la carrera.'))
+    W.hint(tr('Sin largada corta, la primera vuelta es de formación y el juego la cuenta: conviene sumar una vuelta a la carrera.'))
   end
 
   W.section(tr('Faltas en la largada'))
-  W.check(tr('Vigilar la salida en falso'), 'jumpEnabled', tr('Moverse antes de la luz verde. Solo en salida parada.'))
+  W.check(tr('Vigilar la largada en falso'), 'jumpEnabled', tr('Moverse antes de la luz verde. Solo en largada parada.'))
   W.check(tr('A más velocidad, sanción más dura'), 'tiers',
-    tr('Como en Real Penalty. Pits: hasta 100 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Salida en falso: hasta 50 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Formación: pasar el límite, drive-through; pasarlo por más de un 25% o adelantar, stop and go de 30 s.'))
+    tr('Como en Real Penalty. Pits: hasta 100 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Largada en falso: hasta 50 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Formación: pasar el límite, drive-through; pasarlo por más de un 25% o adelantar, stop and go de 30 s.'))
   if all or not cfg.tiers then
     W.kind(tr('Sanción en la largada'), 'jumpPenalty',
-      tr('Por salida en falso, o por correr o adelantar antes de la bandera verde. Se usa cuando la sanción no depende de la velocidad.'))
+      tr('Por largada en falso, o por correr o adelantar antes de la bandera verde. Se usa cuando la sanción no depende de la velocidad.'))
   end
 end
 
@@ -4728,7 +4856,7 @@ function W.layoutMap()
   local mw = math.floor(math.min(ui.availableSpaceX(), 520))
   local mh = math.floor(mw * sh / sw)
   local p = ui.getCursor()
-  ui.drawRectFilled(p, vec2(p.x + mw, p.y + mh), hex(cfg.hudTheme == 3 and '#12080c' or '#040506'), 8)
+  ui.drawRectFilled(p, vec2(p.x + mw, p.y + mh), hex(cfg.hudTheme == 3 and '#12080c' or (cfg.hudTheme == 4 and '#050608' or '#040506')), 8)
   ui.drawRect(p, vec2(p.x + mw, p.y + mh), hex(RS.tint().line), 8, nil, 1)
   local k = mw / sw
   local tint = RS.tint()
@@ -4763,7 +4891,7 @@ function W.layoutMap()
     local on = cfg['hud' .. key .. 'On'] ~= false
     ui.drawRectFilled(vec2(bx, by), vec2(bx + bw, by + bh), hex(sel and tint.sel or tint.hover, on and 1 or 0.45), 4)
     ui.drawRect(vec2(bx, by), vec2(bx + bw, by + bh), hex(sel and tint.accent or tint.line, on and 1 or 0.5), 4, nil, 1)
-    ui.pushDWriteFont(cfg.hudTheme == 3 and HX.F.race.bold or HX.F.mono)
+    ui.pushDWriteFont(cfg.hudTheme == 4 and HX.F.endu.bold or (cfg.hudTheme == 3 and HX.F.race.bold or HX.F.mono))
     ui.dwriteDrawText(RS.upper(tr(item[3])), 9, vec2(bx + 4, by + math.max(1, bh / 2 - 6)), hex(on and tint.text or tint.dim))
     ui.popDWriteFont()
   end
@@ -4773,8 +4901,8 @@ end
 
 function W.tabScreen(all)
   W.check(tr('Mostrar indicadores de ejemplo para acomodarlos'), 'hudPlace', tr('Deja a la vista todos los indicadores mientras eliges el lugar y el tamaño.'))
-  W.radio(tr('Estilo'), 'hudTheme', { tr('Sin fondo'), tr('Claro'), tr('Medianoche'), tr('Cristal') }, 0,
-    tr('Cristal: tarjetas de vidrio oscuro translúcidas con un brillo rojo. Medianoche: casi negras con borde fino. Claro: tarjetas de papel. Sin fondo: solo íconos y letras con contorno, directo sobre la pista.'), true)
+  W.radio(tr('Estilo'), 'hudTheme', { tr('Sin fondo'), tr('Claro'), tr('Medianoche'), tr('Cristal'), tr('Resistencia') }, 0,
+    tr('Resistencia: bloques negros de esquinas rectas con rojo y letras inclinadas en mayúscula, como las transmisiones de carreras de resistencia. Cristal: tarjetas de vidrio oscuro translúcidas con un brillo rojo. Medianoche: casi negras con borde fino. Claro: tarjetas de papel. Sin fondo: solo íconos y letras con contorno, directo sobre la pista.'), true)
   W.slider(tr('Tamaño'), 'hudScale', 0.6, 2.5, '%.1f', tr('Tamaño de todos los indicadores juntos.'), true)
 
   W.section(tr('Acomodar los indicadores'))
@@ -4820,6 +4948,8 @@ function W.tabScreen(all)
 
   W.section(tr('Otros'))
   W.check(tr('Íconos de banderas y sanciones'), 'hudIcons')
+  W.check(tr('Mostrar el resultado al terminar la carrera'), 'hudResults',
+    tr('Una tarjeta con los tres primeros, tu sanción total, tus incidentes y tu mejor vuelta. Se va sola a los 30 segundos.'))
   W.check(tr('Mostrar también el mensaje grande del juego'), 'showSystemMsg')
   if all then
     W.section(tr('Ventanas sueltas'))
@@ -5000,7 +5130,7 @@ EN['SALIDA DE PISTA'] = 'OFF TRACK'
 EN['AVISO %s/%s LÍMITES DE PISTA'] = 'WARNING %s/%s TRACK LIMITS'
 EN['PÉRDIDA DE CONTROL'] = 'LOSS OF CONTROL'
 EN['VELOCIDAD EN PITS'] = 'PIT LANE SPEED'
-EN['SALIDA EN FALSO'] = 'JUMP START'
+EN['LARGADA EN FALSO'] = 'JUMP START'
 EN['CONTACTO'] = 'CONTACT'
 EN['CHOQUE'] = 'CRASH'
 EN['AVISO POR CONTACTO'] = 'CONTACT WARNING'
@@ -5009,8 +5139,8 @@ EN['INCIDENTES %sx'] = 'INCIDENTS %sx'
 EN['INCIDENTE DE CARRERA'] = 'RACING INCIDENT'
 EN['INCIDENTE BAJO INVESTIGACIÓN'] = 'INCIDENT UNDER INVESTIGATION'
 EN['GOLPE CONTRA EL MURO'] = 'WALL HIT'
-EN['SALIDA LANZADA NO DISPONIBLE'] = 'ROLLING START NOT AVAILABLE'
-EN['SALIDA LANZADA'] = 'ROLLING START'
+EN['LARGADA LANZADA NO DISPONIBLE'] = 'ROLLING START NOT AVAILABLE'
+EN['LARGADA LANZADA'] = 'ROLLING START'
 EN['VUELTA DE FORMACIÓN'] = 'FORMATION LAP'
 EN['BANDERA VERDE'] = 'GREEN FLAG'
 EN['AMARILLA TOTAL'] = 'FULL COURSE YELLOW'
@@ -5029,80 +5159,80 @@ EN['ORDEN DEL COMISARIO'] = 'STEWARD ORDER'
 
 -- online
 EN['Se usa el reglamento de %s, director de carrera'] = 'Using the rules of %s, race director'
-EN['El director de carrera ya no esta: bandera verde'] = 'The race director has left: green flag'
-EN['El director de carrera ya no esta: vuelven tus reglas'] = 'The race director has left: back to your own rules'
+EN['El director de carrera se desconectó. Bandera verde'] = 'The race director disconnected. Green flag'
+EN['El director de carrera se desconectó. Vuelve tu reglamento'] = 'The race director disconnected. Your own rules apply again'
 
 -- sanciones
 EN['Vuelta %s ya estaba invalidada: %s'] = 'Lap %s was already invalidated: %s'
-EN['%s. El tiempo de esta vuelta no cuenta'] = '%s. This lap time does not count'
+EN['%s. Tiempo de vuelta anulado'] = '%s. Lap time deleted'
 EN['vuelta invalidada: %s'] = 'lap invalidated: %s'
-EN['%s. Se suma a tu tiempo final'] = '%s. Added to your final time'
+EN['%s. Se suma al tiempo final de carrera'] = '%s. Added to the final race time'
 EN['descalificado: %s'] = 'disqualified: %s'
-EN['quedan pocas vueltas: cúmplelo o termina la carrera con +%s s'] = 'few laps left: serve it or finish the race with +%s s'
-EN['tienes %s vueltas'] = 'you have %s laps'
+EN['últimas vueltas: si no se cumple, +%s s al tiempo final'] = 'final laps: if not served, +%s s on the final time'
+EN['plazo: %s vueltas'] = 'within %s laps'
 EN['%s. Suelta el acelerador antes de %s s'] = '%s. Lift off the throttle within %s s'
 EN['levantar el pie: %s'] = 'lift off: %s'
 EN['%s. Entra a pits y detente %s segundos, %s'] = '%s. Enter the pits and stop for %s seconds, %s'
 EN['%s. Pasa por pits sin detenerte, %s'] = '%s. Drive through the pits without stopping, %s'
 EN['cumplio: levantar el pie'] = 'served: lift off'
-EN['No levantaste el pie a tiempo'] = 'You did not lift off in time'
+EN['Levantar el pie no cumplido a tiempo'] = 'Lift-off not served in time'
 EN['%s no cumplido en %s vueltas'] = '%s not served within %s laps'
 EN['%s no cumplido'] = '%s not served'
 EN['cumplio: stop and go'] = 'served: stop and go'
-EN['Debías detenerte %d s en pits y estuviste %.0f'] = 'You had to stop for %d s in the pits and stopped for %.0f'
-EN['Te detuviste en boxes. Hay que pasar sin parar'] = 'You stopped in your pit box. You must drive through without stopping'
+EN['Detención requerida: %d s. Cumplidos: %.0f s'] = 'Required stop: %d s. Served: %.0f s'
+EN['Detención en pits. El drive-through se cumple sin parar'] = 'Stopped in the pits. A drive-through is served without stopping'
 EN['cumplio: drive-through'] = 'served: drive-through'
 
 -- devolver la posicion
-EN['Deja pasar a %s antes de %s s. Motivo: %s'] = 'Let %s through within %s s. Reason: %s'
+EN['Cede la posición a %s en %s s. Motivo: %s'] = 'Give the position back to %s within %s s. Reason: %s'
 EN['debe devolver la posicion a %s'] = 'must give the position back to %s'
 EN['%s ya no está en pista. Sin sanción'] = '%s is no longer on track. No penalty'
 EN['Sin sanción. %s recuperó su puesto'] = 'No penalty. %s got the place back'
 EN['devolvio la posicion a %s'] = 'gave the position back to %s'
 EN['%s (quedó detenido)'] = '%s (the other car stopped)'
 EN['%s quedó detenido. Sin sanción'] = '%s has stopped. No penalty'
-EN['No dejaste pasar a %s'] = 'You did not let %s through'
-EN['No devolviste la posición a %s'] = 'You did not give the position back to %s'
-EN['Deja pasar a %s'] = 'Let %s through'
+EN['No se cedió la posición a %s'] = 'Position not given back to %s'
+EN['Posición no devuelta a %s'] = 'Position not given back to %s'
+EN['Cede la posición a %s'] = 'Give the position back to %s'
 
 -- IA
 EN['levantar el pie %s s'] = 'lift off for %s s'
 EN['pasar por pits'] = 'drive through the pits'
 EN['+%s s en la clasificación'] = '+%s s in the results'
 EN['Sanción a %s: %s'] = 'Penalty for %s: %s'
-EN['%s levanta el pie delante tuyo'] = '%s is lifting off right ahead of you'
+EN['%s reduce la velocidad adelante por sanción'] = '%s is slowing ahead to serve a penalty'
 EN['%s cumplió: levantó el pie %s s'] = '%s served it: lifted off for %s s'
 EN['%s no entró a pits: +%s s en la clasificación'] = '%s did not pit: +%s s in the results'
 EN['%s cumplió: pasó por pits'] = '%s served it: drove through the pits'
 
 -- incidentes
-EN['Pasaste el máximo de %s puntos de incidente (llevas %sx)'] = 'You went over the maximum of %s incident points (you have %sx)'
+EN['Límite de %s puntos de incidente superado (total %sx)'] = 'Limit of %s incident points exceeded (total %sx)'
 EN['descalificado con %s puntos de incidente'] = 'disqualified with %s incident points'
 EN['%s descalificado por %s puntos de incidente'] = '%s disqualified for %s incident points'
 EN['Límite de incidentes (%sx)'] = 'Incident limit (%sx)'
-EN['+%sx de incidente (llevas %sx)'] = '+%sx incident (you have %sx)'
-EN['Sin puntos extra: ya contaba un incidente mayor (llevas %sx)'] = 'No extra points: a bigger incident was already counted (you have %sx)'
+EN['+%sx de incidente (total %sx)'] = '+%sx incident (total %sx)'
+EN['Sin puntos adicionales: ya contaba un incidente mayor (total %sx)'] = 'No additional points: a bigger incident already counted (total %sx)'
 
 -- limites de pista
-EN['Atajo con ventaja'] = 'Cut with an advantage'
-EN['Saliste de la pista'] = 'You went off track'
+EN['Salida de pista con ventaja'] = 'Left the track and gained an advantage'
+EN['Auto fuera de los límites de pista'] = 'Car exceeded track limits'
 EN['Límites de pista'] = 'Track limits'
-EN['Salida número %s. En práctica solo se cuenta'] = 'Off track number %s. In practice it is only counted'
-EN['Te queda 1 aviso'] = 'You have 1 warning left'
-EN['Te quedan %s avisos'] = 'You have %s warnings left'
-EN['La próxima salida es sanción'] = 'The next one is a penalty'
+EN['Salida de pista %s. Sin sanción en práctica'] = 'Off-track %s. No penalty in practice'
+EN['Queda 1 aviso'] = '1 warning left'
+EN['Quedan %s avisos'] = '%s warnings left'
+EN['Próxima infracción: sanción'] = 'Next offence: penalty'
 EN['aviso %s/%s por limites de pista'] = 'warning %s/%s for track limits'
-EN['Salida de pista sin ventaja: soltaste a tiempo'] = 'Off track with no advantage: you lifted in time'
+EN['Salida de pista sin ventaja. Sin sanción'] = 'Off-track without advantage. No penalty'
 EN['Salida de pista. %s'] = 'Off track. %s'
 EN['Adelantamiento por fuera de la pista'] = 'Overtaking off track'
 EN['%s: pérdida de control %s'] = '%s: loss of control %s'
 
--- pits y salida en falso
-EN['Exceso en pits: %s km/h (límite %s)'] = 'Pit lane speeding: %s km/h (limit %s)'
+-- pits y largada en falso
+EN['Exceso de velocidad en pits: %s km/h (límite %s)'] = 'Pit lane speeding: %s km/h (limit %s)'
 EN['%s. Sin sanción en esta sesión'] = '%s. No penalty in this session'
-EN['Salida en falso (%s km/h antes de la luz verde)'] = 'Jump start (%s km/h before the green light)'
-EN['Te moviste antes de la luz verde. La sanción depende de la velocidad que alcances'] = 'You moved before the green light. The penalty depends on the speed you reach'
-EN['Salida en falso'] = 'Jump start'
+EN['Largada en falso (%s km/h antes de la luz verde)'] = 'Jump start (%s km/h before the green light)'
+EN['Movimiento antes de la luz verde. La sanción depende de la velocidad alcanzada'] = 'Movement before the green light. The penalty depends on the speed reached'
+EN['Largada en falso'] = 'Jump start'
 
 -- contactos
 EN['Causar un choque contigo'] = 'Causing a crash with you'
@@ -5110,25 +5240,24 @@ EN['Contacto evitable contigo'] = 'Avoidable contact with you'
 EN['Causar un choque con %s'] = 'Causing a crash with %s'
 EN['Contacto evitable con %s'] = 'Avoidable contact with %s'
 EN['%s (perdió el control)'] = '%s (lost control)'
-EN['%s. En esta sesión solo se cuenta'] = '%s. In this session it is only counted'
 EN['Choque con %s'] = 'Crash with %s'
 EN['aviso: %s'] = 'warning: %s'
 EN['Por el contacto contigo'] = 'For the contact with you'
 EN['Aviso a %s: %s'] = 'Warning for %s: %s'
-EN['Contacto con %s: la sanción la decide su Steward'] = 'Contact with %s: the penalty is decided by their Steward app'
-EN['Roce con %s, sin sanción'] = 'Light touch with %s, no penalty'
+EN['Contacto con %s. La sanción la resuelve su Steward'] = 'Contact with %s. Their Steward decides the penalty'
+EN['Contacto leve con %s. Sin sanción'] = 'Light contact with %s. No penalty'
 EN['Con %s'] = 'With %s'
-EN['Contacto lado a lado con %s, sin sanción'] = 'Side by side contact with %s, no penalty'
+EN['Contacto lado a lado con %s. Sin sanción'] = 'Side-by-side contact with %s. No penalty'
 EN['Contacto con %s'] = 'Contact with %s'
 EN['%s: golpe contra el muro %s'] = '%s: wall hit %s'
 
 -- largada
-EN['Esta pista no permite controlar a la IA. Se usa la salida parada'] = 'This track does not allow AI control. Using a standing start'
-EN['Mantén tu puesto y no pases de %s km/h. Se larga cuando el líder llegue a la meta'] = 'Hold your position and stay under %s km/h. The race starts when the leader reaches the line'
-EN['Mantén tu puesto y no pases de %s km/h. Se larga cuando el líder cruce la meta'] = 'Hold your position and stay under %s km/h. The race starts when the leader crosses the line'
-EN['Salida corta no disponible aquí: vuelta de formación completa'] = 'Short start not available here: full formation lap'
+EN['Esta pista no permite controlar a la IA. Se usa la largada parada'] = 'This track does not allow AI control. Using a standing start'
+EN['Mantén la posición. Máximo %s km/h. Bandera verde cuando el líder llegue a la meta'] = 'Hold position. Maximum %s km/h. Green flag when the leader reaches the line'
+EN['Mantén la posición. Máximo %s km/h. Bandera verde cuando el líder cruce la meta'] = 'Hold position. Maximum %s km/h. Green flag when the leader crosses the line'
+EN['Largada corta no disponible aquí: vuelta de formación completa'] = 'Short start not available here: full formation lap'
 EN['Carrera lanzada'] = 'Race is on'
-EN['Carrera lanzada. Puedes adelantar después de cruzar la meta'] = 'Race is on. You may overtake after crossing the line'
+EN['Carrera lanzada. Adelantamientos permitidos después de la meta'] = 'Race started. Overtaking allowed after the line'
 EN['Exceso de velocidad en la vuelta de formación'] = 'Speeding on the formation lap'
 EN['Adelantamiento antes de la largada'] = 'Overtaking before the start'
 
@@ -5137,16 +5266,16 @@ EN['bandera verde'] = 'green flag'
 EN['amarilla total'] = 'full course yellow'
 EN['bandera roja'] = 'red flag'
 EN['. Orden de %s'] = '. Ordered by %s'
-EN['Máximo %s km/h y prohibido adelantar'] = 'Maximum %s km/h and no overtaking'
-EN['Sesión detenida: máximo %s km/h, sin adelantar, vuelve a pits'] = 'Session stopped: maximum %s km/h, no overtaking, return to the pits'
+EN['Máximo %s km/h. Prohibido adelantar'] = 'Maximum %s km/h. No overtaking'
+EN['Sesión detenida. Máximo %s km/h, prohibido adelantar, regresa a pits'] = 'Session stopped. Maximum %s km/h, no overtaking, return to the pits'
 EN['Pista libre'] = 'Track clear'
 EN['%s detenido o sin control a %s m. Prohibido adelantar'] = '%s stopped or out of control %s m ahead. No overtaking'
 EN['Adelantamiento con bandera roja'] = 'Overtaking under red flag'
 EN['Adelantamiento con bandera amarilla'] = 'Overtaking under yellow flag'
 EN['Exceso de velocidad con %s'] = 'Speeding under %s'
-EN['Deja pasar a %s, te saca una vuelta'] = 'Let %s through, they are lapping you'
-EN['Deja pasar a %s, viene más rápido'] = 'Let %s through, they are faster'
-EN['No cediste el paso a %s con bandera azul'] = 'You did not let %s through under blue flag'
+EN['Cede el paso a %s, te lleva una vuelta'] = 'Let %s through, a lap ahead of you'
+EN['Cede el paso a %s, viene más rápido'] = 'Let %s through, faster car behind'
+EN['Bandera azul ignorada ante %s'] = 'Blue flag ignored for %s'
 EN['NEGRA'] = 'BLACK'
 EN['META'] = 'FINISH'
 EN['ROJA · MÁX %s'] = 'RED · MAX %s'
@@ -5177,7 +5306,7 @@ EN['reglas: las de %s'] = 'rules: from %s'
 EN['eres el administrador'] = 'you are the administrator'
 EN['reglamento por defecto, a la espera del administrador'] = 'default rules, waiting for the administrator'
 EN['eres el director de carrera'] = 'you are the race director'
-EN[', salida impuesta por el servidor'] = ', start type set by the server'
+EN[', largada impuesta por el servidor'] = ', start type set by the server'
 EN[', enlazado con el script del servidor'] = ', linked to the server script'
 EN['Online: %s pilotos más con Steward, %s'] = 'Online: %s more drivers with Steward, %s'
 EN['IA: sin vigilar'] = 'AI: not watched'
@@ -5189,7 +5318,7 @@ EN['Esperando al auto...'] = 'Waiting for the car...'
 EN['desactivado'] = 'disabled'
 EN[' - sanciones activas'] = ' - penalties active'
 EN[' - solo se invalida la vuelta'] = ' - laps are only invalidated'
-EN[' - solo se cuenta, sin sanciones'] = ' - only counting, no penalties'
+EN[' - sin sanciones, solo se registra'] = ' - no penalties, offences are only logged'
 EN['Error interno (envíaselo a quien te ayuda):'] = 'Internal error (send it to whoever helps you):'
 EN['Bandera:'] = 'Flag:'
 EN['pista libre'] = 'track clear'
@@ -5219,20 +5348,20 @@ EN['ganador'] = 'winner'
 EN['+%s v'] = '+%s L'
 
 -- indicadores
-EN['Aquí aparece lo que pasó y por qué'] = 'What happened and why shows up here'
+EN['Aquí se muestra el incidente y su motivo'] = 'The incident and its reason are shown here'
 EN['MANTÉN P%s'] = 'HOLD P%s'
 EN['NO ADELANTAR'] = 'NO OVERTAKING'
 EN['MÁX %s'] = 'MAX %s'
 EN['MÁX %s km/h'] = 'MAX %s km/h'
-EN['Quedas en pits, con el auto bloqueado'] = 'You stay in the pits, with the car locked'
+EN['Auto retenido en pits'] = 'Car held in the pits'
 EN['Suelta el acelerador %d segundos. Plazo: %.0f s'] = 'Lift off the throttle for %d seconds. Time left: %.0f s'
 EN['Detente por completo en pits'] = 'Come to a full stop in the pits'
 EN['Entra a pits y detente %s s'] = 'Enter the pits and stop for %s s'
 EN['Sigue sin parar hasta salir de pits'] = 'Keep going without stopping until you leave the pits'
 EN['Pasa por pits sin parar'] = 'Drive through the pits without stopping'
-EN['Aquí aparece lo que tienes que cumplir'] = 'What you have to serve shows up here'
+EN['Aquí se muestra la sanción por cumplir'] = 'The penalty to serve is shown here'
 EN['1 de %s'] = '1 of %s'
-EN['ÚLTIMA OPORTUNIDAD: ENTRA EN ESTA VUELTA'] = 'LAST CHANCE: PIT THIS LAP'
+EN['ÚLTIMA VUELTA PARA CUMPLIR: ENTRA A PITS'] = 'LAST LAP TO SERVE: PIT NOW'
 EN['VUELTAS PARA CUMPLIR: %s'] = 'LAPS TO SERVE IT: %s'
 EN['CARRERA'] = 'RACE'
 EN['FORMACIÓN'] = 'FORMATION'
@@ -5242,7 +5371,7 @@ EN['VUELTA INVÁLIDA'] = 'INVALID LAP'
 EN['VUELTA VÁLIDA'] = 'VALID LAP'
 EN['MEJOR %s'] = 'BEST %s'
 EN['PRÁCTICA'] = 'PRACTICE'
-EN['SOLO CUENTA'] = 'COUNTING ONLY'
+EN['SIN SANCIONES'] = 'NO PENALTIES'
 EN['LÍMITES'] = 'LIMITS'
 EN['LÍMITES %s/%s'] = 'LIMITS %s/%s'
 EN['SALIDAS %s'] = 'OFFS %s'
@@ -5302,25 +5431,24 @@ EN['Marcado: en práctica solo se cuentan las faltas y en clasificación solo se
 EN['Reglamento en uso'] = 'Rules in use'
 EN['Cada valor se cambia en las otras pestañas.'] = 'Each value can be changed in the other tabs.'
 EN['Restablecer el reglamento por defecto'] = 'Restore the default rules'
-EN['Vuelve a los valores con que viene la app. No cambia el tipo de salida ni la pantalla.'] = 'Goes back to the values the app ships with. It does not change the start type or the display.'
+EN['Vuelve a los valores con que viene la app. No cambia el tipo de largada ni la pantalla.'] = 'Goes back to the values the app ships with. It does not change the start type or the display.'
 EN['Carreras online'] = 'Online races'
 EN['Soy el director de carrera'] = 'I am the race director'
 EN['Tu reglamento y tus banderas valen para todos en el servidor. Si nadie es director, cada piloto corre con sus propias reglas.'] = 'Your rules and flags apply to everyone on the server. If nobody is the director, each driver races with their own rules.'
 EN['Clave de administrador'] = 'Administrator key'
-EN['Solo si el servidor tiene una (adminPass en sus opciones). Quien la escriba fija el reglamento, el tipo de salida y las banderas; los demás no pueden cambiarlos ni apagar el comisario.'] = 'Only if the server has one (adminPass in its options). Whoever types it sets the rules, the start type and the flags; the others cannot change them or turn the steward off.'
+EN['Solo si el servidor tiene una (adminPass en sus opciones). Quien la escriba fija el reglamento, el tipo de largada y las banderas; los demás no pueden cambiarlos ni apagar el comisario.'] = 'Only if the server has one (adminPass in its options). Whoever types it sets the rules, the start type and the flags; the others cannot change them or turn the steward off.'
 EN['Online, cada piloto necesita esta app instalada.'] = 'Online, every driver needs this app installed.'
 
 -- ajustes: largada
-EN['El servidor tiene la salida bloqueada en lanzada (lockStart = 1). Lo que elijas aquí no se usa en este servidor.'] = 'The server has the start locked to rolling (lockStart = 1). What you choose here is not used on this server.'
-EN['El servidor tiene la salida bloqueada en parada (lockStart = 1). Lo que elijas aquí no se usa en este servidor.'] = 'The server has the start locked to standing (lockStart = 1). What you choose here is not used on this server.'
-EN['Enlazado con el script del servidor: se usa el tipo de salida y la velocidad que elijas aquí.'] = 'Linked to the server script: the start type and speed you choose here are the ones used.'
-EN['Tipo de salida'] = 'Start type'
-EN['Salida'] = 'Start'
+EN['El servidor tiene la largada bloqueada en lanzada (lockStart = 1). Lo que elijas aquí no se usa en este servidor.'] = 'The server has the start locked to rolling (lockStart = 1). What you choose here is not used on this server.'
+EN['El servidor tiene la largada bloqueada en parada (lockStart = 1). Lo que elijas aquí no se usa en este servidor.'] = 'The server has the start locked to standing (lockStart = 1). What you choose here is not used on this server.'
+EN['Enlazado con el script del servidor: se usa el tipo de largada y la velocidad que elijas aquí.'] = 'Linked to the server script: the start type and speed you choose here are the ones used.'
+EN['Tipo de largada'] = 'Start type'
 EN['Parada'] = 'Standing'
 EN['Lanzada'] = 'Rolling'
 EN['Parada: desde la grilla, con el semáforo del juego. Lanzada: los autos ruedan en fila hasta la bandera verde.'] = "Standing: from the grid, with the game's lights. Rolling: the cars roll in line until the green flag."
 EN['Velocidad máxima antes de la verde'] = 'Top speed before the green'
-EN['Salida corta'] = 'Short start'
+EN['Largada corta'] = 'Short start'
 EN['Los autos parten en fila cerca del final de la vuelta, sin dar la vuelta de formación completa. Online necesita el script del servidor.'] = 'The cars start in line near the end of the lap, without a full formation lap. Online it needs the server script.'
 EN['El primero parte a'] = 'The leader starts'
 EN['Dos filas'] = 'Two rows'
@@ -5329,7 +5457,15 @@ EN['Sin fondo'] = 'No background'
 EN['Claro'] = 'Light'
 EN['Medianoche'] = 'Midnight'
 EN['Cristal'] = 'Glass'
-EN['Cristal: tarjetas de vidrio oscuro translúcidas con un brillo rojo. Medianoche: casi negras con borde fino. Claro: tarjetas de papel. Sin fondo: solo íconos y letras con contorno, directo sobre la pista.'] = 'Glass: translucent dark glass cards with a red glow. Midnight: near-black with a thin edge. Light: paper cards. No background: only icons and outlined text, straight over the track.'
+EN['Resistencia'] = 'Endurance'
+EN['RESULTADO DE LA CARRERA'] = 'RACE RESULT'
+EN['CON SANCIONES'] = 'PENALTIES APPLIED'
+EN['TU CARRERA'] = 'YOUR RACE'
+EN['%s · Sanción +%s s · Incidentes %sx · Mejor vuelta %s'] = '%s · Penalty +%s s · Incidents %sx · Best lap %s'
+EN['Mostrar el resultado al terminar la carrera'] = 'Show the result when the race ends'
+EN['Una tarjeta con los tres primeros, tu sanción total, tus incidentes y tu mejor vuelta. Se va sola a los 30 segundos.'] = 'A card with the top three, your total penalty, your incidents and your best lap. It goes away after 30 seconds.'
+EN['Regresa a pits. Tus vueltas ya no cuentan'] = 'Return to the pits. Your laps no longer count'
+EN['Resistencia: bloques negros de esquinas rectas con rojo y letras inclinadas en mayúscula, como las transmisiones de carreras de resistencia. Cristal: tarjetas de vidrio oscuro translúcidas con un brillo rojo. Medianoche: casi negras con borde fino. Claro: tarjetas de papel. Sin fondo: solo íconos y letras con contorno, directo sobre la pista.'] = 'Endurance: black blocks with square corners, red details and slanted capital letters, like endurance racing broadcasts. Glass: translucent dark glass cards with a red glow. Midnight: near-black with a thin edge. Light: paper cards. No background: only icons and outlined text, straight over the track.'
 EN['Tamaño de todos los indicadores juntos.'] = 'Size of all the indicators together.'
 EN['Acomodar los indicadores'] = 'Arrange the indicators'
 EN['Con las ventanas sueltas, cada indicador se mueve arrastrando su ventana. Su tamaño y si se muestra se eligen igual aquí abajo.'] = 'With separate windows, you move each indicator by dragging its window. Its size and whether it shows are still chosen below.'
@@ -5349,8 +5485,8 @@ EN['Centro de la columna'] = 'Column centre'
 EN['La app anterior (Comisario) sigue instalada: borra la carpeta apps/lua/Comisario'] = 'The previous app (Comisario) is still installed: delete the apps/lua/Comisario folder'
 EN['Borra la carpeta apps/lua/Comisario'] = 'Delete the apps/lua/Comisario folder'
 EN['La app anterior sigue instalada y sancionaría dos veces'] = 'The previous app is still installed and would penalise twice'
-EN['PÁSATE A LA IZQUIERDA'] = 'MOVE TO THE LEFT'
-EN['PÁSATE A LA DERECHA'] = 'MOVE TO THE RIGHT'
+EN['TOMA EL CARRIL IZQUIERDO'] = 'TAKE THE LEFT LANE'
+EN['TOMA EL CARRIL DERECHO'] = 'TAKE THE RIGHT LANE'
 EN['CARRIL IZQUIERDO'] = 'LEFT LANE'
 EN['CARRIL DERECHO'] = 'RIGHT LANE'
 EN['Radar de distancia'] = 'Gap radar'
@@ -5368,14 +5504,14 @@ EN['%.0f m de la meta'] = '%.0f m from the line'
 EN['Bandera verde'] = 'Green flag'
 EN['%.0f m antes de la meta'] = '%.0f m before the line'
 EN['La verde sale un poco antes de la meta para que el auto ya esté libre al cruzarla. Adelantar, solo después de la meta.'] = 'The green comes out a little before the line so the car is already free when crossing it. Overtaking only after the line.'
-EN['Sin salida corta, la primera vuelta es de formación y el juego la cuenta: conviene sumar una vuelta a la carrera.'] = 'Without the short start, the first lap is a formation lap and the game counts it: add one lap to the race.'
+EN['Sin largada corta, la primera vuelta es de formación y el juego la cuenta: conviene sumar una vuelta a la carrera.'] = 'Without the short start, the first lap is a formation lap and the game counts it: add one lap to the race.'
 EN['Faltas en la largada'] = 'Start offences'
-EN['Vigilar la salida en falso'] = 'Watch for jump starts'
-EN['Moverse antes de la luz verde. Solo en salida parada.'] = 'Moving before the green light. Standing starts only.'
+EN['Vigilar la largada en falso'] = 'Watch for jump starts'
+EN['Moverse antes de la luz verde. Solo en largada parada.'] = 'Moving before the green light. Standing starts only.'
 EN['A más velocidad, sanción más dura'] = 'The faster, the harsher the penalty'
-EN['Como en Real Penalty. Pits: hasta 100 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Salida en falso: hasta 50 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Formación: pasar el límite, drive-through; pasarlo por más de un 25% o adelantar, stop and go de 30 s.'] = 'As in Real Penalty. Pits: up to 100 km/h, drive-through; up to 200, 10 s stop and go; above, disqualification. Jump start: up to 50 km/h, drive-through; up to 200, 10 s stop and go; above, disqualification. Formation: over the limit, drive-through; over it by more than 25% or overtaking, 30 s stop and go.'
+EN['Como en Real Penalty. Pits: hasta 100 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Largada en falso: hasta 50 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Formación: pasar el límite, drive-through; pasarlo por más de un 25% o adelantar, stop and go de 30 s.'] = 'As in Real Penalty. Pits: up to 100 km/h, drive-through; up to 200, 10 s stop and go; above, disqualification. Jump start: up to 50 km/h, drive-through; up to 200, 10 s stop and go; above, disqualification. Formation: over the limit, drive-through; over it by more than 25% or overtaking, 30 s stop and go.'
 EN['Sanción en la largada'] = 'Start penalty'
-EN['Por salida en falso, o por correr o adelantar antes de la bandera verde. Se usa cuando la sanción no depende de la velocidad.'] = 'For a jump start, or for speeding or overtaking before the green flag. Used when the penalty does not depend on speed.'
+EN['Por largada en falso, o por correr o adelantar antes de la bandera verde. Se usa cuando la sanción no depende de la velocidad.'] = 'For a jump start, or for speeding or overtaking before the green flag. Used when the penalty does not depend on speed.'
 
 -- ajustes: pista y pits
 EN['Vigilar los límites de pista'] = 'Watch track limits'

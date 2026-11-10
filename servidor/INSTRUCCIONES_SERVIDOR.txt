@@ -1,4 +1,4 @@
-STEWARD SERVIDOR 1.14
+STEWARD SERVIDOR 1.15
 Script online para el servidor (opcional)
 
 El tutorial paso a paso, esta en la pagina del
@@ -7,10 +7,10 @@ proyecto: https://github.com/matipriv768-blip/Steward (caso 3).
 QUE HACE
 El servidor le envia este script a cada piloto al conectarse: nadie tiene que
 instalarlo. Con el script puesto:
-- En la salida lanzada, el auto no puede pasar de la velocidad de formacion (el
+- En la largada lanzada, el auto no puede pasar de la velocidad de formacion (el
   juego suelta el acelerador, como un limitador de pits). La verde sale cuando
   el primero llega a la meta.
-- En la salida lanzada corta, cada auto es llevado a su lugar en la fila apenas
+- En la largada lanzada corta, cada auto es llevado a su lugar en la fila apenas
   carga la carrera y espera las luces ahi.
 - Hace cumplir la amarilla total y la bandera roja que decreta el director.
 - Manda a pits al piloto descalificado por la app, con el auto sin controles.
@@ -67,14 +67,14 @@ requireApp = 1
 
 4. Guarda el preset y arranca (o reinicia) el servidor.
 5. En tu app Steward: engranaje > Inicio > Clave de administrador, escribe la
-   misma clave. Desde ese momento tu reglamento, tu tipo de salida y tus
+   misma clave. Desde ese momento tu reglamento, tu tipo de largada y tus
    banderas valen para todos. No le des la clave a los demas pilotos.
 
 Si no quieres administrador, borra la linea adminPass. Si no quieres obligar a
 tener la app, borra la linea requireApp (o pon 0).
 
 QUE SIGNIFICA CADA LINEA
-rollingStart = 1      salida lanzada (0 = salida parada). Si el piloto tiene la
+rollingStart = 1      largada lanzada (0 = largada parada). Si el piloto tiene la
                       app, manda lo elegido en ella (engranaje > Largada) o lo
                       del administrador.
 lockStart = 1         opcional: el servidor impone rollingStart y la app no
@@ -83,7 +83,7 @@ formationSpeed = 100  velocidad maxima antes de la verde, en km/h. Con la app,
                       manda la velocidad puesta en ella.
 greenMeters = 100     la verde sale cuando al lider le faltan estos metros para
                       la meta (0 = en la meta). Con la app, manda lo de la app.
-startMeters = 500     salida lanzada corta: el primero parte a estos metros de
+startMeters = 500     largada lanzada corta: el primero parte a estos metros de
                       la meta y el resto en fila detras, a 10 m. Con 0 se da la
                       vuelta de formacion completa (en ese caso suma una vuelta
                       a la carrera: el juego la cuenta).
@@ -91,7 +91,7 @@ adminPass = 'clave'   clave de administrador. Entre comillas simples, sin tildes
                       ni espacios.
 requireApp = 1        quien entre sin la app Steward activa no pasa de 60 km/h
                       (se dan 30 segundos al entrar para que cargue).
-twoWide = 1           salida corta en dos filas: 1 y 2 lado a lado (el 2 unos
+twoWide = 1           largada corta en dos filas: 1 y 2 lado a lado (el 2 unos
                       metros detras), 3 y 4 en la fila siguiente, respetando el
                       orden de la grilla. Es lo que hace el script si no pones la
                       linea. Con 0, una sola fila. Si la pista no da para dos autos
@@ -103,8 +103,8 @@ language = 'en'       opcional: los mensajes de este script salen en ingles.
 AJUSTES RECOMENDADOS DEL SERVIDOR (pestana RULES del preset)
 - Allowed tyres out: 4. Asi el juego no pone su propia sancion por limites de
   pista encima de la de Steward.
-- Jump start (salida en falso): car locked (auto bloqueado hasta la largada).
-  Con la salida lanzada corta los autos se mueven a la fila durante la cuenta
+- Jump start (largada en falso): car locked (auto bloqueado hasta la largada).
+  Con la largada lanzada corta los autos se mueven a la fila durante la cuenta
   regresiva, y con las otras opciones no esta probado.
 
 ACTUALIZAR EL SCRIPT
@@ -114,11 +114,11 @@ codigo largo, no hay que tocar Content Manager; solo reinicia el servidor.
 Con la forma B: se actualiza solo cuando se publica una version nueva aqui.
 
 COMO SABER SI FUNCIONA
-- Al entrar al servidor (en practica) aparece arriba "STEWARD SERVIDOR 1.14".
+- Al entrar al servidor (en practica) aparece arriba "STEWARD SERVIDOR 1.15".
   Si no aparece o sale un numero menor, el servidor esta entregando un script
   antiguo: revisa la direccion de SCRIPT.
 - En la ventana Steward, el panel dice "enlazado con el script del servidor".
-- Al largar aparece "SALIDA LANZADA" y, si aceleras a fondo, el auto no pasa de
+- Al largar aparece "LARGADA LANZADA" y, si aceleras a fondo, el auto no pasa de
   la velocidad fijada.
 
 SI NO FUNCIONA

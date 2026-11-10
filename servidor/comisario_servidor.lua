@@ -1,8 +1,8 @@
 --[[
-  STEWARD SERVIDOR 1.14  -  script online (antes Comisario servidor) para Assetto Corsa (Custom Shaders Patch)
+  STEWARD SERVIDOR 1.15  -  script online (antes Comisario servidor) para Assetto Corsa (Custom Shaders Patch)
 
   El servidor le envia este archivo a cada piloto al conectarse. No hay que instalarlo.
-  Impone la salida lanzada a todos, tengan o no la app Steward:
+  Impone la largada lanzada a todos, tengan o no la app Steward:
     - La primera vuelta de la carrera es de formacion.
     - Durante la formacion el auto no puede pasar de la velocidad fijada: al superarla,
       el script suelta el acelerador por el piloto, igual que un limitador de pits.
@@ -12,7 +12,7 @@
   Tambien hace cumplir la amarilla total y la bandera roja que decreta el director de carrera
   desde la app Steward: mientras duren, el auto no puede pasar de la velocidad que el fije.
 
-  Salida lanzada corta (startMeters):
+  Largada lanzada corta (startMeters):
     - En vez de dar una vuelta completa de formacion, cada auto es llevado a la ultima parte
       de la pista, en fila y en el orden de la grilla, a "startMeters" metros de la meta el primero.
     - El traslado se hace apenas carga la carrera, durante la cuenta regresiva: el auto espera las luces
@@ -22,15 +22,15 @@
     - En dos filas, el segundo de cada fila va 4 m detras del primero y la pareja va cerca de la linea
       de la IA, sin pisar el piano. Si no cabe, va en una sola fila.
 
-  Tipo de salida:
-    - Si el piloto tiene la app Steward, vale el tipo de salida elegido en la app
+  Tipo de largada:
+    - Si el piloto tiene la app Steward, vale el tipo de largada elegido en la app
       (el del director de carrera, si hay uno).
     - Si no tiene la app, vale rollingStart de aqui abajo.
     - Con lockStart = 1 manda siempre rollingStart, diga lo que diga la app.
 
   Administrador (adminPass):
     - Si el servidor tiene una clave, solo el piloto que la escriba en su app Steward puede fijar
-      el reglamento, el tipo de salida y las banderas. Los demas no pueden cambiarlos.
+      el reglamento, el tipo de largada y las banderas. Los demas no pueden cambiarlos.
     - Con requireApp = 1, quien no tenga la app activa queda limitado a 60 km/h.
     - Un piloto descalificado por la app es enviado a pits y su auto queda sin controles hasta el final.
 
@@ -43,15 +43,15 @@
 
     [SCRIPT_...]
     SCRIPT = 'direccion web de este archivo'
-    rollingStart = 1         ; 1 = salida lanzada, 0 = salida parada normal
+    rollingStart = 1         ; 1 = largada lanzada, 0 = largada parada normal
     lockStart = 0            ; 1 = el servidor impone rollingStart y la app no puede cambiarlo
     formationSpeed = 100     ; velocidad maxima en la formacion, en km/h
     greenMeters = 100        ; la verde sale cuando al lider le faltan estos metros para la meta (0 = en la meta)
-    startMeters = 0          ; salida lanzada corta: metros antes de la meta donde parte el primero (0 = vuelta completa)
+    startMeters = 0          ; largada lanzada corta: metros antes de la meta donde parte el primero (0 = vuelta completa)
     adminPass = ''           ; clave de administrador (vacia = sin administrador: manda quien se marque director)
     requireApp = 0           ; 1 = sin la app Steward activa, el auto no pasa de 60 km/h
     language = 'es'          ; idioma de los mensajes de este script: 'es' = espanol, 'en' = ingles
-    twoWide = 1              ; salida corta en dos filas (1 y 2 lado a lado, 3 y 4 detras...); 0 = una sola fila
+    twoWide = 1              ; largada corta en dos filas (1 y 2 lado a lado, 3 y 4 detras...); 0 = una sola fila
 
   Codigo propio, escrito desde cero.
 ]]
@@ -68,8 +68,8 @@ local greenMeters = baseGreen
 local requireApp = (tonumber(settings.requireApp) or 0) ~= 0
 local baseStart = math.max(0, math.min(3000, tonumber(settings.startMeters) or 0))
 local startMeters = baseStart
-local GRID_GAP = 10      -- metros entre un auto y el siguiente en la fila de la salida corta
--- Fila de la salida corta, igual que la arma la app offline (cada piloto calcula lo mismo con los mismos datos):
+local GRID_GAP = 10      -- metros entre un auto y el siguiente en la fila de la largada corta
+-- Fila de la largada corta, igual que la arma la app offline (cada piloto calcula lo mismo con los mismos datos):
 -- ROW_GAP entre filas, STAGGER lo que el segundo de cada fila va detras del primero, LANE la distancia de cada auto
 -- al centro de su pareja, EDGE lo minimo del centro del auto al borde y FAR lo mas lejos de la linea de la IA.
 local FORM2 = { on = (tonumber(settings.twoWide) or 1) ~= 0, ROW_GAP = 12, LANE = 1.9, EDGE = 1.5, FAR = 5, STAGGER = 4,
@@ -118,15 +118,15 @@ local nagAt = -100
 local appDq = false     -- la app descalifico a este piloto
 local inputLocked = false -- los controles del auto estan bloqueados por descalificacion
 local dqAt = nil        -- cuando se le envio a pits por ultima vez
-local startedAt = 0     -- momento en que largo la carrera (para la salida corta)
--- cuenta regresiva de la carrera: en la salida corta el auto va a la fila apenas carga la carrera
+local startedAt = 0     -- momento en que largo la carrera (para la largada corta)
+-- cuenta regresiva de la carrera: en la largada corta el auto va a la fila apenas carga la carrera
 local preAt = nil       -- desde cuando se esta en la cuenta regresiva
 local prePlaced = false -- el auto ya fue llevado a la fila durante la cuenta regresiva
 local preFailed = false -- el juego no dejo moverlo: se intentara al largar, como antes
 local preLocked = false -- controles bloqueados mientras espera las luces
 local preFixes = 0      -- veces que se le devolvio a su lugar por haberse movido
 local preFixAt = 0
-local gridPos, gridDir = nil, nil  -- donde estaba en la grilla, por si se cambia a salida parada
+local gridPos, gridDir = nil, nil  -- donde estaba en la grilla, por si se cambia a largada parada
 
 -- Mensajes en ingles (language = 'en'). La clave es el texto en espanol; los %s son huecos para numeros.
 local EN = {
@@ -136,10 +136,10 @@ local EN = {
   ['Abre y activa la app Steward: sin ella no pasas de %s km/h'] = 'Open and enable the Steward app: without it you cannot go over %s km/h',
   ['DESCALIFICADO'] = 'DISQUALIFIED',
   ['Fuiste enviado a pits. No puedes volver a la carrera'] = 'You were sent to the pits. You cannot rejoin the race',
-  ['SALIDA LANZADA'] = 'ROLLING START',
+  ['LARGADA LANZADA'] = 'ROLLING START',
   ['VUELTA DE FORMACION'] = 'FORMATION LAP',
   ['Espera las luces. Despues, maximo %s km/h hasta la bandera verde'] = 'Wait for the lights. Then, maximum %s km/h until the green flag',
-  ['Maximo %s km/h. Manten tu puesto hasta la bandera verde'] = 'Maximum %s km/h. Hold your position until the green flag',
+  ['Maximo %s km/h. Manten la posicion hasta la bandera verde'] = 'Maximum %s km/h. Hold your position until the green flag',
   ['BANDERA VERDE'] = 'GREEN FLAG',
   ['Carrera lanzada'] = 'Race is on',
 }
@@ -160,7 +160,7 @@ local function syncApp()
   local appSpeed, appLimit, appGreen, appMode, appOn, dq, appStart = nil, 0, nil, 0, false, false, nil
   for _, l in ipairs(links) do
     pcall(function ()
-      -- 0 = la app elige el tipo de salida; 1 o 2 = el servidor lo impone
+      -- 0 = la app elige el tipo de largada; 1 o 2 = el servidor lo impone
       l.data.srvMode = lockStart and (baseRolling and 2 or 1) or 0
       l.data.srvSpeed = baseLimit
       l.data.srvAuth = auth
@@ -313,7 +313,7 @@ function FORM2.prepare(len)
   end
 end
 
--- Salida lanzada corta: lleva el auto a su lugar en la fila, antes de la ultima parte de la pista.
+-- Largada lanzada corta: lleva el auto a su lugar en la fila, antes de la ultima parte de la pista.
 -- Devuelve la posicion en la pista (0 a 1) donde quedo, o nil si no se pudo.
 local function formationSpot(car, len)
   -- lugar en la fila: cuantos autos conectados largan delante de este, mas uno
@@ -361,7 +361,7 @@ local function releasePre()
   end
 end
 
-local SCRIPT_VERSION = '1.14'
+local SCRIPT_VERSION = '1.15'
 local versionShown = false
 
 function script.update(dt)
@@ -415,7 +415,7 @@ function script.update(dt)
   local len = (sim.trackLengthM and sim.trackLengthM > 100) and sim.trackLengthM or 4000
   local short = startMeters > 0
 
-  -- Cuenta regresiva de la carrera. Con salida corta el auto va a la fila de inmediato, sin esperar
+  -- Cuenta regresiva de la carrera. Con largada corta el auto va a la fila de inmediato, sin esperar
   -- a que se apaguen las luces en la grilla, y espera ahi con los controles bloqueados.
   if sim.raceSessionType ~= ac.SessionType.Race then
     releasePre()
@@ -439,7 +439,7 @@ function script.update(dt)
           preFixAt = now
           preLocked = true
           pcall(function () physics.setCarNoInput(true) end)
-          show(tr('SALIDA LANZADA'), tr('Espera las luces. Despues, maximo %s km/h hasta la bandera verde', limit))
+          show(tr('LARGADA LANZADA'), tr('Espera las luces. Despues, maximo %s km/h hasta la bandera verde', limit))
         else
           preFailed = true
         end
@@ -453,7 +453,7 @@ function script.update(dt)
         end
       end
     elseif prePlaced then
-      -- se cambio a salida parada durante la cuenta regresiva: de vuelta a la grilla
+      -- se cambio a largada parada durante la cuenta regresiva: de vuelta a la grilla
       releasePre()
       if gridPos and gridDir then
         pcall(function () physics.setCarPosition(0, gridPos, vec3(-gridDir.x, -gridDir.y, -gridDir.z)) end)
@@ -488,7 +488,7 @@ function script.update(dt)
     if c then
       local sp = c.splinePosition
       if short then
-        -- salida corta: cuenta el auto que ya esta en la fila (despues del teletransporte), antes del punto de la verde
+        -- largada corta: cuenta el auto que ya esta en la fila (despues del teletransporte), antes del punto de la verde
         if now - startedAt > 1.5 and sp < early and sp < 0.999 and sp > 1 - ((FORM2.start or math.max(startMeters, greenMeters + 100)) + 400) / len then
           midLap[i] = true
         end
@@ -520,7 +520,7 @@ function script.update(dt)
       if not (spot and math.abs(car.splinePosition - spot) * len < 8) then toFormation(car, len) end
     end
     preAt, prePlaced, preFailed, preFixes, gridPos = nil, false, false, 0, nil
-    show(short and tr('SALIDA LANZADA') or tr('VUELTA DE FORMACION'), tr('Maximo %s km/h. Manten tu puesto hasta la bandera verde', limit))
+    show(short and tr('LARGADA LANZADA') or tr('VUELTA DE FORMACION'), tr('Maximo %s km/h. Manten la posicion hasta la bandera verde', limit))
   end
 
   cap(car, limit)

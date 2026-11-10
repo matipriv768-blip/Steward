@@ -64,7 +64,7 @@ scenario('limites con sancion "Ninguna": avisa la salida y suma puntos, sin esca
   return msgCount('SALIDA DE PISTA') == 6 and msgCount('LEVANTA') == 0 and screen():find('6x') ~= nil
 ''')
 
-scenario('practica: solo avisa, sin sancion', '''
+scenario('practica: solo avisa. Sin sancion', '''
   T.sim.raceSessionType = 1
   local c = place(0, 0, 150)
   for n = 1, 6 do c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(4) end
@@ -119,11 +119,11 @@ scenario('drive-through: sin cumplir en 3 vueltas suma 30 s', '''
   return stillPending and msgCount('SANCION %+30 s') == 1
 ''')
 
-scenario('salida en falso: moverse antes de la largada da drive-through', '''
+scenario('largada en falso: moverse antes de la largada da drive-through', '''
   newSession()
   T.sim.isSessionStarted = false; T.sim.timeToSessionStart = 4000
   run(1); place(0, 3, 15); run(0.5)
-  return lastMsg():find('Salida en falso') ~= nil
+  return lastMsg():find('Largada en falso') ~= nil
 ''')
 
 scenario('salida limpia: quieto hasta la largada no sanciona', '''
@@ -164,7 +164,7 @@ scenario('roce (chapa chapa): 5 km/h de diferencia no sanciona ni suma puntos', 
   place(0, 0, 150); place(1, 4.5, 145); run(0.5)
   hit(0); run(5)
   local s = screen()
-  return #T.messages == 0 and s:find('Roce con Piloto1') ~= nil and s:find('Incidentes: | 0x') ~= nil
+  return #T.messages == 0 and s:find('Contacto leve con Piloto1') ~= nil and s:find('Incidentes: | 0x') ~= nil
 ''')
 
 scenario('contacto evitable: investigacion, aviso y 2x; el segundo ya es +5 s', '''
@@ -205,7 +205,7 @@ scenario('investigacion: si el golpeado se sale de pista, pasa a choque fuerte',
   return msgCount('DRIVE%-THROUGH') == 1 and lastMsg():find('perdio el control') ~= nil
 ''')
 
-scenario('reglamento iRacing: contacto suma 4x a los dos, sin sancion directa', '''
+scenario('reglamento iRacing: contacto suma 4x a los dos. Sin sancion directa', '''
   preset('iRacing')
   place(0, 0, 170); place(1, 4.5, 150); run(0.5)
   hit(0); run(4)
@@ -354,7 +354,7 @@ scenario('IA que levanta justo delante tuyo: aviso de precaucion y bandera amari
   T.physicsAllowed = true
   place(0, 0, 150); place(1, 80, 180); run(0.5)
   press('Rival 1: levantar el pie'); run(0.5)
-  return lastMsg():find('ATENCION | Piloto1 levanta el pie delante tuyo') ~= nil and hudScreen():find('ATENCION') ~= nil
+  return lastMsg():find('ATENCION | Piloto1 reduce la velocidad adelante por sancion') ~= nil and hudScreen():find('ATENCION') ~= nil
 ''')
 
 scenario('si la IA sigue acelerando pese a la orden, la sancion pasa a la clasificacion', '''
@@ -445,7 +445,7 @@ scenario('trompo y despues muro: se cuentan los dos (2x + 2x)', '''
   local c = place(0, 0, 120); run(0.5)
   c.look = vec3(1, 0, 0); run(1)
   wallHit(0, 90, 40); c.look = vec3(0, 0, 1); run(3)
-  return msgCount('PERDIDA DE CONTROL') == 1 and msgCount('GOLPE CONTRA EL MURO | %+2x de incidente %(llevas 4x%)') == 1
+  return msgCount('PERDIDA DE CONTROL') == 1 and msgCount('GOLPE CONTRA EL MURO | %+2x de incidente %(total 4x%)') == 1
 ''')
 
 scenario('trompo y despues muro con la regla de iRacing: 2x y el aviso explica por que no suma', '''
@@ -453,7 +453,7 @@ scenario('trompo y despues muro con la regla de iRacing: 2x y el aviso explica p
   local c = place(0, 0, 120); run(0.5)
   c.look = vec3(1, 0, 0); run(1)
   wallHit(0, 90, 40); c.look = vec3(0, 0, 1); run(3)
-  return lastMsg():find('GOLPE CONTRA EL MURO | Sin puntos extra') ~= nil and screen():find('Incidentes: | 2x') ~= nil
+  return lastMsg():find('GOLPE CONTRA EL MURO | Sin puntos adicionales') ~= nil and screen():find('Incidentes: | 2x') ~= nil
 ''')
 
 scenario('pierdes el control y chocas a un auto que iba a tu lado: la culpa es tuya', '''
@@ -501,7 +501,7 @@ scenario('indicadores: una salida muestra el aviso explicado y actualiza la barr
   local c = place(0, 0, 150)
   c.wheelsOutside = 4; run(1)
   local s = hudScreen()
-  return s:find('AVISO 1/3 LIMITES DE PISTA | Saliste de la pista. Te quedan 2 avisos') ~= nil and s:find('INCIDENTES 1x / 12') ~= nil
+  return s:find('AVISO 1/3 LIMITES DE PISTA | Auto fuera de los limites de pista. Quedan 2 avisos') ~= nil and s:find('INCIDENTES 1x / 12') ~= nil
 ''')
 
 scenario('indicadores: drive-through dice que hacer y cuantas vueltas quedan; al entrar a pits cambia la instruccion', '''
@@ -510,7 +510,7 @@ scenario('indicadores: drive-through dice que hacer y cuantas vueltas quedan; al
   local s = hudScreen()
   local pending = s:find('SANCION PENDIENTE | DRIVE%-THROUGH | Pasa por pits sin parar | VUELTAS PARA CUMPLIR: 3') ~= nil
   c.lapCount = 3; run(0.1)
-  local lastChance = hudScreen():find('ULTIMA OPORTUNIDAD') ~= nil
+  local lastChance = hudScreen():find('ULTIMA VUELTA PARA CUMPLIR') ~= nil
   c.isInPitlane = true; place(0, 0, 70); run(1)
   local inPits = hudScreen():find('Sigue sin parar hasta salir de pits') ~= nil
   c.isInPitlane = false; place(0, 0, 150); run(0.5)
@@ -550,7 +550,7 @@ scenario('practica: se ve, cuenta salidas e incidentes, y no sanciona nada', '''
   hit(0); run(4)                                    -- choque fuerte por alcance
   c.isInPitlane = true; place(0, 0, 120); run(1); c.isInPitlane = false
   local s = hudScreen()
-  return s:find('PRACTICA | SOLO CUENTA | SALIDAS 5 | INCIDENTES 9x') ~= nil and screen():find('solo se cuenta, sin sanciones') ~= nil
+  return s:find('PRACTICA | SIN SANCIONES | SALIDAS 5 | INCIDENTES 9x') ~= nil and screen():find('sin sanciones, solo se registra') ~= nil
     and msgCount('SANCION') == 0 and msgCount('DRIVE') == 0 and msgCount('LEVANTA') == 0 and msgCount('INVALIDADA') == 0
 ''')
 
@@ -561,7 +561,7 @@ scenario('clasificacion: salirse invalida la vuelta, sin otra sancion', '''
   c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(2)
   c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(2)     -- segunda salida en la misma vuelta
   local s = hudScreen()
-  return before and msgCount('VUELTA INVALIDADA | Limites de pista. El tiempo de esta vuelta no cuenta') == 1
+  return before and msgCount('VUELTA INVALIDADA | Limites de pista. Tiempo de vuelta anulado') == 1
     and s:find('VUELTA INVALIDA') ~= nil and T.spoiled == 1
     and msgCount('LEVANTA') == 0 and msgCount('SANCION') == 0 and msgCount('AVISO') == 0
 ''')
@@ -614,8 +614,15 @@ scenario('maximo de puntos: con 17x sigues en carrera, al pasarlo quedas descali
   local at17 = msgCount('DESCALIFICADO') == 0 and hudScreen():find('INCIDENTES 17x / 17') ~= nil
   c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(1)
   local h = hudScreen()
-  return at17 and lastMsg():find('DESCALIFICADO | Pasaste el maximo de 17 puntos de incidente %(llevas 18x%)') ~= nil
-    and h:find('BANDERA NEGRA | Quedas en pits, con el auto bloqueado') ~= nil and screen():find('DSQ') ~= nil
+  return at17 and lastMsg():find('DESCALIFICADO | Limite de 17 puntos de incidente superado %(total 18x%)') ~= nil
+    and h:find('BANDERA NEGRA | Regresa a pits. Tus vueltas ya no cuentan') ~= nil and screen():find('DSQ') ~= nil
+''')
+
+scenario('descalificado offline: si la pista deja controlar el auto, el aviso dice que queda retenido en pits', '''
+  preset('iRacing'); T.physicsAllowed = true
+  local c = place(0, 0, 150)
+  for n = 1, 18 do c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(4) end
+  return hudScreen():find('BANDERA NEGRA | Auto retenido en pits') ~= nil
 ''')
 
 scenario('reglamento de sanciones reales: tres avisos, cuarta salida +5 s, quinta +10 s', '''
@@ -642,7 +649,7 @@ scenario('al actualizar la app se aplica una vez el reglamento por defecto: cuar
     and T.cfg.dtLaps == 3 and T.cfg.incDQ == 17 and T.cfg.gbPenalty == 1 and T.cfg.ctHeavyPenalty == 1 and T.cfg.dtFailDQ == true
 ''', pre='FRESH_INSTALL = true')
 
-scenario('la actualizacion reemplaza el reglamento guardado, pero respeta el tipo de salida y sus valores', '''
+scenario('la actualizacion reemplaza el reglamento guardado, pero respeta el tipo de largada y sus valores', '''
   return T.cfg.tlPenalty == 1 and T.cfg.tlWarnings == 3 and T.cfg.startMode == 2 and T.cfg.formSpeed == 70 and T.cfg.formGreen == 50
     and T.cfg.hudScale == 1.5
 ''', pre='FRESH_INSTALL = true; STORED = { tlPenalty = 3, tlWarnings = 1, startMode = 2, formSpeed = 70, formGreen = 50, hudScale = 1.5 }')
@@ -654,6 +661,36 @@ scenario('boton para restablecer el reglamento por defecto', '''
 ''')
 
 # ---------------------------------------------------------------- ganador y descalificacion
+scenario('resultado: al anunciarse el ganador aparece la tarjeta con el podio y tu resumen; a los 30 s se va sola', '''
+  T.sessionLaps = 5; T.sim.carsCount = 2; T.cfg.tlPenalty = 1; T.cfg.tlWarnings = 0; T.cfg.hudFixed = true
+  local c = place(0, 0, 150); c.lapCount = 2
+  c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(4)
+  local before = hudScreen():find('RESULTADO DE LA CARRERA') == nil
+  c.lapCount = 5; c.isRaceFinished = true; run(2)
+  T.cars[1].lapCount = 5; T.cars[1].isRaceFinished = true; run(2)
+  local h = hudScreen()
+  local shown = h:find('RESULTADO DE LA CARRERA | CON SANCIONES | P1 | Piloto1 | GANADOR | P2 | TU', 1, true) ~= nil
+    and h:find('TU CARRERA | P2 · Sancion +5 s · Incidentes 1x', 1, true) ~= nil
+  T.cfg.hudResults = false
+  local off = hudScreen():find('RESULTADO DE LA CARRERA') == nil
+  T.cfg.hudResults = true; run(31)
+  return before and shown and off and hudScreen():find('RESULTADO DE LA CARRERA') == nil and not logText():find('ERROR')
+''')
+
+scenario('torre de tiempos: la clasificacion muestra posicion, piloto, incidentes y sancion, y al terminar el ganador', '''
+  T.sessionLaps = 5; T.sim.carsCount = 2; T.cfg.tlPenalty = 1; T.cfg.tlWarnings = 0
+  local c = place(0, 0, 150); c.lapCount = 2
+  c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(4)
+  T.calls.pushClipRect = 0; T.calls.popClipRect = 0
+  local live = screen()
+  local clips = T.calls.pushClipRect == 2 and T.calls.popClipRect == 2
+  c.lapCount = 5; c.isRaceFinished = true; run(2)
+  T.cars[1].lapCount = 5; T.cars[1].isRaceFinished = true; run(2)
+  local done = screen()
+  return clips and live:find('Orden en pista', 1, true) ~= nil and live:find('TU | 1x | +5 s', 1, true) ~= nil
+    and done:find('Clasificacion corregida con sanciones | Pos | Piloto | Inc | Sancion | Tiempo | 1 | Piloto1 | 0x | - | ganador | 2 | TU | 1x | +5 s', 1, true) ~= nil
+''')
+
 scenario('ganador: cruzas primero con +5 s y el segundo llega a 2 s: gana el segundo', '''
   T.sessionLaps = 5; T.sim.carsCount = 2; T.cfg.tlPenalty = 1; T.cfg.tlWarnings = 0
   local c = place(0, 0, 150); c.lapCount = 2
@@ -733,7 +770,7 @@ scenario('descalificado offline: al empezar otra sesion, el auto recupera los co
   return locked and T.noInput == false
 ''')
 
-scenario('salida corta: el lugar en la fila cuenta solo autos conectados (puesto 14 de grilla, pero solo: primero)', '''
+scenario('largada corta: el lugar en la fila cuenta solo autos conectados (puesto 14 de grilla, pero solo: primero)', '''
   T.cfg.startMode = 2; T.cfg.formShort = true; T.physicsAllowed = true; T.sim.carsCount = 3
   newSession(); T.sim.timeToSessionStart = -100
   T.cars[0].racePosition = 14; T.cars[1].racePosition = 3; T.cars[1].isConnected = false; T.cars[2].racePosition = 20
@@ -750,8 +787,8 @@ scenario('descalificado offline sin permiso en la pista: no se puede mover el au
   return #T.pitTeleports == 0 and msgCount('DESCALIFICADO') == 1 and not logText():find('ERROR')
 ''')
 
-# ---------------------------------------------------------------- salida lanzada corta
-scenario('salida corta offline: los autos van a la fila en orden de grilla, a 500 m de la meta el primero', '''
+# ---------------------------------------------------------------- largada lanzada corta
+scenario('largada corta offline: los autos van a la fila en orden de grilla, a 500 m de la meta el primero', '''
   T.cfg.startMode = 2; T.cfg.formShort = true; T.physicsAllowed = true
   T.cars[0].racePosition = 2; T.cars[1].racePosition = 1; T.cars[2].racePosition = 3
   newSession(); T.cars[0].racePosition = 2; T.cars[1].racePosition = 1; T.cars[2].racePosition = 3
@@ -766,10 +803,10 @@ scenario('salida corta offline: los autos van a la fila en orden de grilla, a 50
     if math.abs(t.dir.z + 1) > 0.001 then facing = false end      -- el juego recibe la direccion de la cola del auto
   end
   return facing and #T.teleports == 3 and math.abs(z[1] - 3000) < 1 and math.abs(z[0] - 2990) < 1 and math.abs(z[2] - 2980) < 1
-    and lastMsg():find('SALIDA LANZADA | Manten tu puesto y no pases de 100 km/h. Se larga cuando el lider llegue a la meta') ~= nil
+    and lastMsg():find('LARGADA LANZADA | Manten la posicion. Maximo 100 km/h. Bandera verde cuando el lider llegue a la meta') ~= nil
 ''')
 
-scenario('salida corta: verde cuando el lider llega a 100 m de la meta, sin dar la vuelta; despues de la meta se puede adelantar', '''
+scenario('largada corta: verde cuando el lider llega a 100 m de la meta, sin dar la vuelta; despues de la meta se puede adelantar', '''
   T.cfg.startMode = 2; T.cfg.formShort = true; T.physicsAllowed = true; T.sim.carsCount = 2
   newSession(); T.sim.timeToSessionStart = -100
   T.cars[0].racePosition = 2; T.cars[1].racePosition = 1
@@ -785,7 +822,7 @@ scenario('salida corta: verde cuando el lider llega a 100 m de la meta, sin dar 
   return noGreenAtGrid and rolling and green and msgCount('DEVUELVE') == 0 and T.cars[0].lapCount == 0
 ''')
 
-scenario('salida corta: adelantar antes de la meta sigue prohibido', '''
+scenario('largada corta: adelantar antes de la meta sigue prohibido', '''
   T.cfg.startMode = 2; T.cfg.formShort = true; T.physicsAllowed = true; T.sim.carsCount = 2
   newSession(); T.sim.timeToSessionStart = -100
   T.cars[0].racePosition = 2; T.cars[1].racePosition = 1
@@ -794,7 +831,7 @@ scenario('salida corta: adelantar antes de la meta sigue prohibido', '''
   return lastMsg():find('DEVUELVE LA POSICION') ~= nil and lastMsg():find('Adelantamiento antes de la largada') ~= nil
 ''')
 
-scenario('salida corta: mientras los autos se acomodan en la fila (primeros segundos) no se cuenta adelantamiento', '''
+scenario('largada corta: mientras los autos se acomodan en la fila (primeros segundos) no se cuenta adelantamiento', '''
   T.cfg.startMode = 2; T.cfg.formShort = true; T.sim.carsCount = 2; T.sim.isOnlineRace = true
   newSession(); T.sim.isOnlineRace = true; T.sim.carsCount = 2; T.sim.timeToSessionStart = -100
   T.cars[0].racePosition = 2; T.cars[1].racePosition = 1
@@ -804,11 +841,11 @@ scenario('salida corta: mientras los autos se acomodan en la fila (primeros segu
   return msgCount('DEVUELVE') == 0 and msgCount('STOP AND GO') == 0
 ''')
 
-scenario('salida corta sin permiso para mover autos (online sin script): se hace la vuelta de formacion completa', '''
+scenario('largada corta sin permiso para mover autos (online sin script): se hace la vuelta de formacion completa', '''
   T.cfg.startMode = 2; T.cfg.formShort = true; T.sim.carsCount = 1; T.sim.isOnlineRace = true
   newSession(); T.sim.isOnlineRace = true; T.sim.timeToSessionStart = -100
   local c = place(0, 0, 90); c.splinePosition = 0.985; run(4)
-  local fell = #T.teleports == 0 and screen():find('Salida corta no disponible') ~= nil and msgCount('BANDERA VERDE') == 0
+  local fell = #T.teleports == 0 and screen():find('Largada corta no disponible') ~= nil and msgCount('BANDERA VERDE') == 0
   c.splinePosition = 0.5; run(1); c.splinePosition = 0.985; run(0.2)
   return fell and lastMsg():find('BANDERA VERDE') ~= nil
 ''')
@@ -820,7 +857,7 @@ scenario('RP: atajo sin soltar da aviso; los numeros del reglamento son los de R
   c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(0.9)
   local early = #T.messages == 0                      -- aun corre el segundo para soltar
   run(0.3)
-  return early and lastMsg():find('AVISO 1/3 LIMITES DE PISTA | Atajo con ventaja') ~= nil
+  return early and lastMsg():find('AVISO 1/3 LIMITES DE PISTA | Salida de pista con ventaja') ~= nil
     and T.cfg.pitLimit == 82 and T.cfg.dtFailSec == 20 and T.cfg.tlSlowRatio == 90 and T.cfg.endLaps == 1
 ''')
 
@@ -851,7 +888,7 @@ scenario('RP: cuarto atajo es drive-through con 2 vueltas y los avisos vuelven a
   preset('Real Penalty')
   local c = place(0, 0, 150)
   for n = 1, 4 do c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(5) end
-  local dt = lastMsg():find('DRIVE%-THROUGH | Limites de pista. Pasa por pits sin detenerte, tienes 2 vueltas') ~= nil
+  local dt = lastMsg():find('DRIVE%-THROUGH | Limites de pista. Pasa por pits sin detenerte, plazo: 2 vueltas') ~= nil
   c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(5)
   return dt and msgCount('AVISO %d/3') == 4 and lastMsg():find('AVISO 1/3') ~= nil
 ''')
@@ -869,28 +906,28 @@ scenario('RP pits: 81 km/h nada, 90 drive-through, 150 stop and go de 10 s, 210 
   local c = place(0, 0, 81); c.isInPitlane = true; run(2)
   local none = #T.messages == 0
   place(0, 0, 90); run(1)
-  local dt = lastMsg():find('DRIVE%-THROUGH | Exceso en pits: 90 km/h %(limite 82%)') ~= nil
+  local dt = lastMsg():find('DRIVE%-THROUGH | Exceso de velocidad en pits: 90 km/h %(limite 82%)') ~= nil
   c.isInPitlane = false; run(1); c.isInPitlane = true; place(0, 0, 150); run(1)
-  local sg = lastMsg():find('STOP AND GO 10 s | Exceso en pits: 150') ~= nil
+  local sg = lastMsg():find('STOP AND GO 10 s | Exceso de velocidad en pits: 150') ~= nil
   c.isInPitlane = false; run(1); c.isInPitlane = true; place(0, 0, 210); run(1)
-  return none and dt and sg and lastMsg():find('DESCALIFICADO | Exceso en pits: 210') ~= nil
+  return none and dt and sg and lastMsg():find('DESCALIFICADO | Exceso de velocidad en pits: 210') ~= nil
 ''')
 
-scenario('RP salida en falso: la sancion sale con la luz verde y depende de la velocidad (30 km/h: drive-through)', '''
+scenario('RP largada en falso: la sancion sale con la luz verde y depende de la velocidad (30 km/h: drive-through)', '''
   preset('Real Penalty')
   T.sim.isSessionStarted = false; T.sim.timeToSessionStart = 4000
   place(0, 0, 0); run(0.2); place(0, 3, 30); run(0.5)
-  local warned = lastMsg():find('SALIDA EN FALSO') ~= nil and msgCount('DRIVE') == 0
+  local warned = lastMsg():find('LARGADA EN FALSO') ~= nil and msgCount('DRIVE') == 0
   T.sim.isSessionStarted = true; T.sim.timeToSessionStart = -10; run(0.2)
-  return warned and lastMsg():find('DRIVE%-THROUGH | Salida en falso %(30 km/h') ~= nil
+  return warned and lastMsg():find('DRIVE%-THROUGH | Largada en falso %(30 km/h') ~= nil
 ''')
 
-scenario('RP salida en falso a 120 km/h: stop and go de 10 s', '''
+scenario('RP largada en falso a 120 km/h: stop and go de 10 s', '''
   preset('Real Penalty')
   T.sim.isSessionStarted = false; T.sim.timeToSessionStart = 4000
   place(0, 0, 0); run(0.2); place(0, 3, 30); run(0.5); place(0, 20, 120); run(0.5); place(0, 30, 90); run(0.2)
   T.sim.isSessionStarted = true; T.sim.timeToSessionStart = -10; run(0.2)
-  return lastMsg():find('STOP AND GO 10 s | Salida en falso %(120 km/h') ~= nil and msgCount('STOP AND GO') == 1
+  return lastMsg():find('STOP AND GO 10 s | Largada en falso %(120 km/h') ~= nil and msgCount('STOP AND GO') == 1
 ''')
 
 scenario('RP: drive-through sin cumplir en 2 vueltas es descalificacion', '''
@@ -908,7 +945,7 @@ scenario('RP ultimas 3 vueltas: el drive-through se puede dejar y pasa a +20 s, 
   T.sessionLaps = 10
   local c = place(0, 0, 150); c.lapCount = 7; run(1)
   c.isInPitlane = true; place(0, 0, 90); run(1); c.isInPitlane = false; place(0, 0, 150); run(1)
-  local told = lastMsg():find('quedan pocas vueltas: cumplelo o termina la carrera con %+20 s') ~= nil
+  local told = lastMsg():find('ultimas vueltas: si no se cumple, %+20 s al tiempo final') ~= nil
   c.lapCount = 9; run(1); c.lapCount = 10; c.isRaceFinished = true; run(1)
   return told and msgCount('DESCALIFICADO') == 0 and lastMsg():find('CARRERA TERMINADA | Sancion total: %+20 s') ~= nil
 ''')
@@ -918,11 +955,11 @@ scenario('RP ultimas vueltas: un stop and go de 10 s sin cumplir pasa a +30 s; c
   T.sessionLaps = 10
   local c = place(0, 0, 150); c.lapCount = 6; run(1)
   c.isInPitlane = true; place(0, 0, 90); run(1); c.isInPitlane = false; place(0, 0, 150); run(1)
-  local normal = lastMsg():find('tienes 2 vueltas') ~= nil
+  local normal = lastMsg():find('plazo: 2 vueltas') ~= nil
   c.isInPitlane = true; place(0, 0, 60); run(3); c.isInPitlane = false; place(0, 0, 150); run(1)   -- lo cumple
   c.lapCount = 8; run(1)
   c.isInPitlane = true; place(0, 0, 150); run(1); c.isInPitlane = false; run(1)
-  local late = lastMsg():find('STOP AND GO 10 s') ~= nil and lastMsg():find('con %+30 s') ~= nil
+  local late = lastMsg():find('STOP AND GO 10 s') ~= nil and lastMsg():find('si no se cumple, %+30 s') ~= nil
   c.lapCount = 10; c.isRaceFinished = true; run(1)
   return normal and late and lastMsg():find('Sancion total: %+30 s') ~= nil
 ''')
@@ -933,7 +970,7 @@ scenario('final de carrera con 2 vueltas extra: la sancion recibida a 4 vueltas 
   local c = place(0, 0, 150); c.lapCount = 6; run(1)
   c.isInPitlane = true; place(0, 0, 90); run(1); c.isInPitlane = false; place(0, 0, 150); run(1)
   c.lapCount = 9; run(2)
-  return msgCount('quedan pocas vueltas') == 1 and msgCount('DESCALIFICADO') == 0 and screen():find('DESCALIFICADO') == nil
+  return msgCount('ultimas vueltas: si no se cumple') == 1 and msgCount('DESCALIFICADO') == 0 and screen():find('DESCALIFICADO') == nil
 ''')
 
 scenario('RP formacion: pasar el limite es drive-through; pasarlo por mas de un 25% es stop and go de 30 s', '''
@@ -947,7 +984,7 @@ scenario('RP formacion: pasar el limite es drive-through; pasarlo por mas de un 
   return dt and lastMsg():find('STOP AND GO 30 s | Exceso de velocidad en la vuelta de formacion') ~= nil
 ''')
 
-scenario('salida lanzada: la bandera verde sale 100 m antes de la meta, sin esperar al contador de vueltas', '''
+scenario('largada lanzada: la bandera verde sale 100 m antes de la meta, sin esperar al contador de vueltas', '''
   T.cfg.startMode = 2; T.sim.carsCount = 1
   newSession(); T.sim.timeToSessionStart = -100
   local c = place(0, 0, 90); c.splinePosition = 0.99; run(1)   -- en la grilla, pegado a la meta: no es la largada
@@ -959,7 +996,7 @@ scenario('salida lanzada: la bandera verde sale 100 m antes de la meta, sin espe
   return notYet and stillNot and c.lapCount == 0 and lastMsg():find('BANDERA VERDE') ~= nil
 ''')
 
-scenario('salida lanzada con la verde en la meta (0 m): no sale antes de cruzarla', '''
+scenario('largada lanzada con la verde en la meta (0 m): no sale antes de cruzarla', '''
   T.cfg.startMode = 2; T.cfg.formGreen = 0; T.sim.carsCount = 1
   newSession(); T.sim.timeToSessionStart = -100
   local c = place(0, 0, 90); c.splinePosition = 0.5; run(1); c.splinePosition = 0.995; run(1)
@@ -1045,11 +1082,11 @@ scenario('acomodar: un indicador oculto no se dibuja, ni en columna ni libre', '
 scenario('acomodar: el tamano propio agranda solo ese indicador', '''
   T.cfg.hudFixed = true; T.cfg.hudPlace = true; T.cfg.hudTheme = 2
   script.fullscreenUI(0.016); script.fullscreenUI(0.016)
-  local a1, b1 = T.textPos['PRACTICA'], T.textPos['SOLO CUENTA']
+  local a1, b1 = T.textPos['PRACTICA'], T.textPos['SIN SANCIONES']
   local p1 = T.textPos['SANCION PENDIENTE']
   T.cfg.hudStatusS = 2
   script.fullscreenUI(0.016); script.fullscreenUI(0.016)
-  local a2, b2 = T.textPos['PRACTICA'], T.textPos['SOLO CUENTA']
+  local a2, b2 = T.textPos['PRACTICA'], T.textPos['SIN SANCIONES']
   return (b2.x - a2.x) > (b1.x - a1.x) * 1.8 and T.textPos['SANCION PENDIENTE'].y > p1.y
 ''')
 
@@ -1078,6 +1115,23 @@ scenario('cristal: las barras llevan franjas recortadas al tamano de la barra y 
     and not logText():find('ERROR')
 ''')
 
+# ---------------------------------------------------------------- 2.3: estilo Resistencia
+scenario('resistencia: titulos en mayusculas, sin franjas ni errores, y la barra de estado se dibuja', '''
+  T.cfg.hudFixed = true; T.cfg.hudPlace = true; T.cfg.hudTheme = 4
+  T.calls.pushClipRect = 0; T.calls.drawTriangleFilled = 0
+  script.fullscreenUI(0.016)
+  local s4 = hudScreen()
+  local tris = T.calls.drawTriangleFilled or 0
+  T.cfg.hudTheme = 3; script.fullscreenUI(0.016)
+  local s3 = hudScreen()
+  return (T.calls.pushClipRect or 0) >= 1 and tris >= 4 and s4:find('PRACTICA') ~= nil
+    and s4 ~= s3 and s4:upper() == s3:upper() and not logText():find('ERROR')
+''')
+
+scenario('al actualizar a la 2.3 todos pasan una vez al estilo Resistencia; quien lo cambia despues lo conserva', '''
+  return T.cfg.hudTheme == 4 and T.cfg.uiVersion == 7
+''', pre='STORED = { uiVersion = 6, hudTheme = 2 }')
+
 scenario('cristal: un estilo que no existe vuelve al claro sin errores', '''
   T.cfg.hudFixed = true; T.cfg.hudPlace = true; T.cfg.hudTheme = 7
   script.fullscreenUI(0.016)
@@ -1089,19 +1143,19 @@ scenario('los reglamentos anteriores vuelven al modo clasico despues de usar Rea
   local c = place(0, 0, 150)
   c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(0.3); place(0, 0, 100); run(3)
   return T.cfg.tlMode == 1 and T.cfg.tiers == false and T.cfg.pitLimit == 80 and T.cfg.dtLaps == 3
-    and lastMsg():find('AVISO 1/3 LIMITES DE PISTA | Saliste de la pista') ~= nil
+    and lastMsg():find('AVISO 1/3 LIMITES DE PISTA | Auto fuera de los limites de pista') ~= nil
 ''')
 
 scenario('stop and go: detenerse 10 s en pits lo cumple; salir antes no vale', '''
   T.cfg.pitPenalty = 4
   local c = place(0, 0, 120); c.isInPitlane = true; run(1)            -- exceso en pits: stop and go
-  local issued = lastMsg():find('STOP AND GO 10 s | Exceso en pits') ~= nil
+  local issued = lastMsg():find('STOP AND GO 10 s | Exceso de velocidad en pits') ~= nil
   c.isInPitlane = false; place(0, 0, 150); run(2)
   local waiting = hudScreen():find('STOP AND GO | Entra a pits y detente 10 s | VUELTAS PARA CUMPLIR: 3') ~= nil
   c.isInPitlane = true; place(0, 0, 60); run(1); place(0, 0, 0); run(4)
   local counting = hudScreen():find('Detente por completo en pits | 4 / 10 s') ~= nil
   place(0, 0, 60); run(1); c.isInPitlane = false; place(0, 0, 150); run(0.5)
-  local invalid = lastMsg():find('STOP AND GO NO VALIDO | Debias detenerte 10 s en pits y estuviste 4') ~= nil
+  local invalid = lastMsg():find('STOP AND GO NO VALIDO | Detencion requerida: 10 s. Cumplidos: 4') ~= nil
   c.isInPitlane = true; place(0, 0, 60); run(1); place(0, 0, 0); run(10.5); place(0, 0, 60); run(1)
   c.isInPitlane = false; place(0, 0, 150); run(0.5)
   return issued and waiting and counting and invalid and lastMsg():find('SANCION CUMPLIDA | Stop and go') ~= nil
@@ -1116,11 +1170,11 @@ scenario('no cumplir un drive-through con la regla real: descalificacion', '''
     and msgCount('SANCION %+30') == 0
 ''')
 
-scenario('sancion configurable por salida en falso', '''
+scenario('sancion configurable por largada en falso', '''
   newSession(); T.cfg.jumpPenalty = 1
   T.sim.isSessionStarted = false; T.sim.timeToSessionStart = 4000
   run(1); place(0, 3, 15); run(0.5)
-  return lastMsg():find('SANCION %+5 s | Salida en falso') ~= nil
+  return lastMsg():find('SANCION %+5 s | Largada en falso') ~= nil
 ''')
 
 # ---------------------------------------------------------------- devolver la posicion
@@ -1128,9 +1182,9 @@ scenario('contacto con el que ganas el puesto: se pide devolverlo, y al dejar pa
   place(0, 0, 170); place(1, 4.5, 150); run(0.5)
   hit(0); run(0.5)
   place(0, 20, 170); run(3)                           -- quedaste delante de Piloto1
-  local asked = lastMsg():find('DEVUELVE LA POSICION | Deja pasar a Piloto1 antes de 20 s. Motivo: Contacto evitable con Piloto1') ~= nil
+  local asked = lastMsg():find('DEVUELVE LA POSICION | Cede la posicion a Piloto1 en 20 s. Motivo: Contacto evitable con Piloto1') ~= nil
   local h = hudScreen()
-  local shown = h:find('ORDEN DEL COMISARIO | DEVUELVE LA POSICION | Deja pasar a Piloto1') ~= nil
+  local shown = h:find('ORDEN DEL COMISARIO | DEVUELVE LA POSICION | Cede la posicion a Piloto1') ~= nil
   place(0, 0, 120); place(1, 30, 150); run(1)         -- lo dejas pasar
   return asked and shown and lastMsg():find('POSICION DEVUELTA | Sin sancion') ~= nil and msgCount('DRIVE') == 0
     and msgCount('SANCION %+') == 0 and hudScreen():find('DEVUELVE') == nil
@@ -1141,7 +1195,7 @@ scenario('no devolver la posicion en el plazo: drive-through', '''
   hit(0); run(0.5); place(0, 20, 170); run(3)
   local before = msgCount('DRIVE%-THROUGH')
   run(21)
-  return before == 0 and lastMsg():find('DRIVE%-THROUGH | No devolviste la posicion a Piloto1') ~= nil
+  return before == 0 and lastMsg():find('DRIVE%-THROUGH | Posicion no devuelta a Piloto1') ~= nil
 ''')
 
 scenario('si el golpeado queda detenido, ya no se puede devolver: sancion directa', '''
@@ -1155,7 +1209,7 @@ scenario('adelantar por fuera de la pista: hay que devolver el puesto', '''
   local c = place(0, 0, 170); place(1, 20, 150); run(0.5)
   c.wheelsOutside = 4; run(0.3)                       -- te sales con Piloto1 justo delante
   place(0, 35, 170); c.wheelsOutside = 0; run(2)      -- vuelves a la pista delante de el
-  return lastMsg():find('DEVUELVE LA POSICION | Deja pasar a Piloto1 antes de 20 s. Motivo: Adelantamiento por fuera de la pista') ~= nil
+  return lastMsg():find('DEVUELVE LA POSICION | Cede la posicion a Piloto1 en 20 s. Motivo: Adelantamiento por fuera de la pista') ~= nil
 ''')
 
 scenario('salirse y volver detras del mismo auto no es adelantamiento', '''
@@ -1178,27 +1232,27 @@ scenario('carrera terminada con una posicion sin devolver: pasa a tiempo', '''
   return lastMsg():find('CARRERA TERMINADA | Sancion total: %+30 s') ~= nil
 ''')
 
-# ---------------------------------------------------------------- salida lanzada
-scenario('salida lanzada contra la IA: formacion con limite de velocidad y bandera verde cuando el lider cruza la meta', '''
+# ---------------------------------------------------------------- largada lanzada
+scenario('largada lanzada contra la IA: formacion con limite de velocidad y bandera verde cuando el lider cruza la meta', '''
   T.physicsAllowed = true; T.cfg.startMode = 2
   newSession(); T.sim.timeToSessionStart = -100
   T.cars[0].racePosition = 2; T.cars[1].racePosition = 1; T.cars[2].racePosition = 3
   place(0, 0, 60); place(1, 10, 60); place(2, -10, 60); run(1)
-  local formation = lastMsg():find('VUELTA DE FORMACION | Manten tu puesto y no pases de 100 km/h') ~= nil
+  local formation = lastMsg():find('VUELTA DE FORMACION | Manten la posicion. Maximo 100 km/h') ~= nil
     and T.aiCaps[1][1] == 100 and T.aiCaps[2][1] == 100
   local bar = hudScreen():find('CARRERA | FORMACION | MAX 100 km/h | MANTEN P2') ~= nil
   run(20)
   local quiet = #T.messages == 1
   T.cars[1].lapCount = 1; run(0.5)
   -- a la verde queda libre solo el que ya cruzo la meta; el de atras sigue limitado hasta cruzarla
-  local green = lastMsg():find('BANDERA VERDE | Carrera lanzada. Puedes adelantar despues de cruzar la meta') ~= nil
+  local green = lastMsg():find('BANDERA VERDE | Carrera lanzada. Adelantamientos permitidos despues de la meta') ~= nil
     and last(T.aiCaps[1]) == math.huge and last(T.aiCaps[2]) ~= math.huge
   local bar2 = hudScreen():find('VERDE | ADELANTA DESPUES DE LA META') ~= nil
   T.cars[0].lapCount = 1; T.cars[2].lapCount = 1; run(8)   -- cruzan la meta: ya es carrera normal
   return formation and bar and quiet and green and bar2 and hudScreen():find('VERDE') == nil and last(T.aiCaps[2]) == math.huge
 ''')
 
-scenario('salida lanzada: correr en la formacion es sancion', '''
+scenario('largada lanzada: correr en la formacion es sancion', '''
   T.physicsAllowed = true; T.cfg.startMode = 2
   newSession(); T.sim.timeToSessionStart = -100
   place(0, 0, 60); run(1)
@@ -1208,23 +1262,23 @@ scenario('salida lanzada: correr en la formacion es sancion', '''
   return ok and lastMsg():find('DRIVE%-THROUGH | Exceso de velocidad en la vuelta de formacion') ~= nil
 ''')
 
-scenario('salida lanzada: adelantar antes de la meta obliga a devolver el puesto', '''
+scenario('largada lanzada: adelantar antes de la meta obliga a devolver el puesto', '''
   T.physicsAllowed = true; T.cfg.startMode = 2
   newSession(); T.sim.timeToSessionStart = -100
   T.cars[0].racePosition = 2; T.cars[1].racePosition = 1
   place(0, 0, 60); place(1, 10, 60); run(1)
   place(0, 30, 90); run(2)                             -- pasas al que largo delante
-  return lastMsg():find('DEVUELVE LA POSICION | Deja pasar a Piloto1 antes de 20 s. Motivo: Adelantamiento antes de la largada') ~= nil
+  return lastMsg():find('DEVUELVE LA POSICION | Cede la posicion a Piloto1 en 20 s. Motivo: Adelantamiento antes de la largada') ~= nil
 ''')
 
-scenario('salida lanzada contra la IA sin permiso de la pista: avisa y usa la salida parada', '''
+scenario('largada lanzada contra la IA sin permiso de la pista: avisa y usa la largada parada', '''
   T.cfg.startMode = 2
   newSession(); T.sim.timeToSessionStart = -100
   place(0, 0, 150); run(5)
-  return #T.messages == 1 and lastMsg():find('SALIDA LANZADA NO DISPONIBLE') ~= nil and T.aiCaps[1] == nil
+  return #T.messages == 1 and lastMsg():find('LARGADA LANZADA NO DISPONIBLE') ~= nil and T.aiCaps[1] == nil
 ''')
 
-scenario('salida lanzada: no se revisa la salida en falso, y en salida parada no hay formacion', '''
+scenario('largada lanzada: no se revisa la largada en falso, y en largada parada no hay formacion', '''
   T.physicsAllowed = true; T.cfg.startMode = 2
   newSession()
   T.sim.isSessionStarted = false; T.sim.timeToSessionStart = 4000
@@ -1281,10 +1335,10 @@ scenario('adelantar con amarilla: hay que devolver el puesto; pasar al auto dete
   place(0, 0, 120); place(1, 250, 0); place(2, 30, 120); run(1)
   place(0, 260, 120); place(2, 240, 120); place(1, 250, 0)       -- pasaste a los dos
   place(1, 200, 0); run(2)
-  local asked = msgCount('DEVUELVE LA POSICION | Deja pasar a Piloto2') == 1 and lastMsg():find('Adelantamiento con bandera amarilla') ~= nil
-    and msgCount('Deja pasar a Piloto1') == 0
+  local asked = msgCount('DEVUELVE LA POSICION | Cede la posicion a Piloto2') == 1 and lastMsg():find('Adelantamiento con bandera amarilla') ~= nil
+    and msgCount('Cede la posicion a Piloto1') == 0
   place(1, 5000, 150); run(21)
-  return asked and lastMsg():find('DRIVE%-THROUGH | No devolviste la posicion a Piloto2') ~= nil
+  return asked and lastMsg():find('DRIVE%-THROUGH | Posicion no devuelta a Piloto2') ~= nil
 ''')
 
 scenario('con "prohibido adelantar" apagado, o en practica, adelantar con amarilla no se sanciona', FL + '''
@@ -1305,7 +1359,7 @@ scenario('azul en carrera: solo si el de atras te saca una vuelta', FL + '''
   local o = T.cars[1]
   for k = 1, 200 do o.splinePosition = (o.splinePosition + 0.005) % 1; run(1 / 60) end
   o.lapCount = 1; run(0.5)
-  return same and lastMsg():find('BANDERA AZUL | Deja pasar a Piloto1, te saca una vuelta') ~= nil
+  return same and lastMsg():find('BANDERA AZUL | Cede el paso a Piloto1, te lleva una vuelta') ~= nil
     and hudScreen():find('AZUL') ~= nil and msgCount('BANDERA AZUL') == 1
 ''')
 
@@ -1316,7 +1370,7 @@ scenario('azul: no ceder el paso en 20 s se sanciona una vez; por defecto es sol
   place(0, 0, 150); o = place(1, -20, 160); o.lapCount = 1; run(19)
   local notYet = msgCount('SANCION') == 0
   run(10)
-  return warnOnly and notYet and msgCount('SANCION %+5 s | No cediste el paso a Piloto1 con bandera azul') == 1
+  return warnOnly and notYet and msgCount('SANCION %+5 s | Bandera azul ignorada ante Piloto1') == 1
 ''')
 
 scenario('azul fuera de carrera: viene alguien mucho mas rapido', FL + '''
@@ -1324,7 +1378,7 @@ scenario('azul fuera de carrera: viene alguien mucho mas rapido', FL + '''
   place(0, 0, 100); place(1, -20, 120); run(1)
   local none = #T.messages == 0
   place(1, -20, 200); run(0.5)
-  return none and lastMsg():find('BANDERA AZUL | Deja pasar a Piloto1, viene mas rapido') ~= nil
+  return none and lastMsg():find('BANDERA AZUL | Cede el paso a Piloto1, viene mas rapido') ~= nil
 ''')
 
 scenario('blanca en la ultima vuelta y a cuadros en la meta', FL + '''
@@ -1341,7 +1395,7 @@ scenario('direccion de carrera: amarilla total con limite, sancion por correr y 
   local function click(b) T.clickButton = b; script.windowMain(0.016); T.clickButton = nil end
   place(0, 0, 150); run(1)
   click('Amarilla total'); run(1)
-  local fcy = lastMsg():find('AMARILLA TOTAL | Maximo 80 km/h y prohibido adelantar') ~= nil and hudScreen():find('AMARILLA TOTAL') ~= nil
+  local fcy = lastMsg():find('AMARILLA TOTAL | Maximo 80 km/h. Prohibido adelantar') ~= nil and hudScreen():find('AMARILLA TOTAL') ~= nil
   place(0, 0, 85); run(15)
   local calm = msgCount('DRIVE') == 0
   place(0, 0, 150); run(4)
@@ -1356,7 +1410,7 @@ scenario('bandera roja: se anuncia, hay 8 s para frenar y no se puede adelantar'
   local function click(b) T.clickButton = b; script.windowMain(0.016); T.clickButton = nil end
   place(0, 0, 150); place(1, 40, 150); run(1)
   click('Roja'); run(6)
-  local red = msgCount('BANDERA ROJA | Sesion detenida: maximo 80 km/h') == 1 and hudScreen():find('ROJA') ~= nil and msgCount('DRIVE') == 0
+  local red = msgCount('BANDERA ROJA | Sesion detenida. Maximo 80 km/h') == 1 and hudScreen():find('ROJA') ~= nil and msgCount('DRIVE') == 0
   place(0, 0, 70); place(1, 40, 70); run(3)
   place(0, 60, 80); place(1, 40, 70); run(2)
   return red and lastMsg():find('DEVUELVE LA POSICION') ~= nil and lastMsg():find('Adelantamiento con bandera roja') ~= nil
@@ -1445,7 +1499,7 @@ scenario('interfaz fija: los indicadores se dibujan en una columna centrada en e
   script.fullscreenUI(0.016); script.fullscreenUI(0.016)
   local h = hudScreen()
   -- con fondo (estilo claro) los titulos van en tipo oracion y en letra serif
-  local all = h:find('CARRERA') ~= nil and h:find('Drive%-through | Exceso en pits') ~= nil and h:find('SANCION PENDIENTE | Drive%-through | Pasa por pits sin parar') ~= nil
+  local all = h:find('CARRERA') ~= nil and h:find('Drive%-through | Exceso de velocidad en pits') ~= nil and h:find('SANCION PENDIENTE | Drive%-through | Pasa por pits sin parar') ~= nil
   local pStatus, pPen = T.textPos['CARRERA'], T.textPos['SANCION PENDIENTE']
   -- pantalla de 1920 x 1080: la columna parte en y = 108 y esta centrada en x = 960; la sancion va debajo del estado
   local placed = pStatus.y >= 108 and pStatus.y < 130 and pStatus.x > 700 and pStatus.x < 960 and pPen.y > pStatus.y + 60 and pPen.x > 700 and pPen.x < 960
@@ -1484,8 +1538,8 @@ scenario('sin fondo, en un juego que no trae el contorno: se dibuja a mano con o
   return textsBg > 5 and T.calls.dwriteDrawText == textsBg * 9 and not logText():find('ERROR')
 ''', pre='NO_OUTLINE = true')
 
-scenario('al actualizar desde antes de la 1.4 se aplica una vez la interfaz fija (desde la 2.2, con el estilo Cristal) y se cierran las ventanas sueltas', '''
-  local first = T.cfg.hudFixed == true and T.cfg.hudTheme == 3 and T.cfg.uiVersion == 6 and T.cfg.hudY == 22
+scenario('al actualizar desde antes de la 1.4 se aplica una vez la interfaz fija (desde la 2.3, con el estilo Resistencia) y se cierran las ventanas sueltas', '''
+  local first = T.cfg.hudFixed == true and T.cfg.hudTheme == 4 and T.cfg.uiVersion == 7 and T.cfg.hudY == 22
     and T.windows.hud_msg == false and T.windows.hud_pen == false and T.windows.hud_status == false and T.windows.hud_start == false
   return first
 ''', pre='FRESH_INSTALL = true; STORED = { hudBg = true, hudFixed = false }')
@@ -1493,11 +1547,11 @@ scenario('al actualizar desde antes de la 1.4 se aplica una vez la interfaz fija
 
 # ---------------------------------------------------------------- 1.5: posicion, nitidez, idioma y ajustes
 scenario('al actualizar desde la 1.4, la columna baja del 10% al 22% para no tapar el espejo virtual', '''
-  return T.cfg.hudY == 22 and T.cfg.uiVersion == 6 and T.cfg.hudX == 50 and T.cfg.hudFixed == true
+  return T.cfg.hudY == 22 and T.cfg.uiVersion == 7 and T.cfg.hudX == 50 and T.cfg.hudFixed == true
 ''', pre='FRESH_INSTALL = true; STORED = { uiVersion = 2, hudY = 10, hudBg = false, hudFixed = true }')
 
 scenario('al actualizar, quien ya habia elegido otra altura la conserva', '''
-  return T.cfg.hudY == 40 and T.cfg.uiVersion == 6
+  return T.cfg.hudY == 40 and T.cfg.uiVersion == 7
 ''', pre='FRESH_INSTALL = true; STORED = { uiVersion = 2, hudY = 40, hudBg = false, hudFixed = true }')
 
 scenario('nitidez: los textos y los iconos se dibujan siempre en pixeles enteros, con cualquier tamano', '''
@@ -1587,7 +1641,7 @@ scenario('tipo oracion: respeta tildes, siglas y palabras con numeros', '''
 scenario('ajustes de Comisario: la primera vez se copian a Steward, una sola vez', '''
   run(6)
   return T.cfg.migrated == true and T.cfg.hudY == 40 and T.cfg.adminKey == 'clave' and T.cfg.hudIcons == false
-    and T.cfg.hudTheme == 3 and logText():find('Ajustes de Comisario copiados') ~= nil
+    and T.cfg.hudTheme == 4 and logText():find('Ajustes de Comisario copiados') ~= nil
 ''', pre="FRESH_INSTALL = true; STORED = { uiVersion = 3 }; PRELOAD = { ['C:/logs/lua/app/Comisario.ini'] = '[__STORAGE]\\nhudY=40\\nadminKey=\"clave\"\\nhudIcons=0\\nhudTheme=2\\nnoExiste=5\\n' }")
 
 scenario('si la app Comisario sigue instalada, se avisa en pantalla; si es el reemplazo vacio, no', '''
@@ -1607,11 +1661,11 @@ scenario('ingles: avisos, sanciones, panel e indicadores salen en ingles', '''
   T.cfg.tlPenalty = 1; T.cfg.tlWarnings = 1
   local c = place(0, 0, 150); c.gas = 1
   c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(5)
-  local warn = lastMsg():find('WARNING 1/1 TRACK LIMITS | You went off track. The next one is a penalty', 1, true) ~= nil
+  local warn = lastMsg():find('WARNING 1/1 TRACK LIMITS | Car exceeded track limits. Next offence: penalty', 1, true) ~= nil
   c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(2)
-  local pen = lastMsg():find('PENALTY +5 s | Track limits. Added to your final time', 1, true) ~= nil
+  local pen = lastMsg():find('PENALTY +5 s | Track limits. Added to the final race time', 1, true) ~= nil
   c.isInPitlane = true; place(0, 0, 120); run(1); c.isInPitlane = false; place(0, 0, 150); run(1)
-  local dt = lastMsg():find('DRIVE-THROUGH | Pit lane speeding: 120 km/h (limit 80). Drive through the pits without stopping, you have 3 laps', 1, true) ~= nil
+  local dt = lastMsg():find('DRIVE-THROUGH | Pit lane speeding: 120 km/h (limit 80). Drive through the pits without stopping, within 3 laps', 1, true) ~= nil
   local h = hudScreen()
   local hudOk = h:find('RACE', 1, true) ~= nil and h:find('PENDING PENALTY | DRIVE-THROUGH | Drive through the pits without stopping', 1, true) ~= nil
     and h:find('LAPS TO SERVE IT: 3', 1, true) ~= nil
@@ -1712,14 +1766,14 @@ scenario('ajustes: el resumen del reglamento se arma con los valores en uso', ''
 ''')
 
 
-# ---------------------------------------------------------------- 1.5.1: salida lanzada offline con IA
+# ---------------------------------------------------------------- 1.5.1: largada lanzada offline con IA
 SHORT_AI = '''
   T.cfg.startMode = 2; T.cfg.formShort = true; T.physicsAllowed = true; T.sim.carsCount = 3
   T.cars[0].racePosition = 2; T.cars[1].racePosition = 1; T.cars[2].racePosition = 3
   newSession(); T.cars[0].racePosition = 2; T.cars[1].racePosition = 1; T.cars[2].racePosition = 3
 '''
 
-scenario('offline, salida corta: los autos van a la fila durante la cuenta regresiva y el jugador espera sin controles', SHORT_AI + '''
+scenario('offline, largada corta: los autos van a la fila durante la cuenta regresiva y el jugador espera sin controles', SHORT_AI + '''
   T.sim.isSessionStarted = false; T.sim.timeToSessionStart = 15000
   for i = 0, 2 do T.cars[i].splinePosition = 0.98 end
   run(1)
@@ -1732,10 +1786,10 @@ scenario('offline, salida corta: los autos van a la fila durante la cuenta regre
   run(10)
   T.sim.isSessionStarted = true; T.sim.timeToSessionStart = -100; run(1)
   return waits and placed and #T.teleports == 3 and T.noInput == false
-    and lastMsg():find('SALIDA LANZADA | Manten tu puesto', 1, true) ~= nil and not logText():find('ERROR')
+    and lastMsg():find('LARGADA LANZADA | Manten la posicion', 1, true) ~= nil and not logText():find('ERROR')
 ''')
 
-scenario('offline, salida corta: sin permiso de la pista no se mueve a nadie ni se bloquean los controles en la cuenta regresiva', SHORT_AI + '''
+scenario('offline, largada corta: sin permiso de la pista no se mueve a nadie ni se bloquean los controles en la cuenta regresiva', SHORT_AI + '''
   T.physicsAllowed = false
   T.sim.isSessionStarted = false; T.sim.timeToSessionStart = 15000
   run(5)
@@ -1755,7 +1809,7 @@ scenario('offline, formacion: la IA anda al ritmo del auto que tiene delante y n
   return tight and free and back and last(T.aiCaps[1]) < 60 and last(T.aiCaps[1]) >= 25
 ''')
 
-scenario('offline, salida corta: despues de la verde la IA sigue limitada hasta cruzar la meta', SHORT_AI + '''
+scenario('offline, largada corta: despues de la verde la IA sigue limitada hasta cruzar la meta', SHORT_AI + '''
   T.sim.timeToSessionStart = -100; run(0.5)
   place(1, 3300, 100); place(0, 3290, 100); place(2, 3280, 100); run(2)
   place(1, 3420, 100); place(0, 3410, 100); place(2, 3400, 100); run(0.5)
@@ -1765,7 +1819,7 @@ scenario('offline, salida corta: despues de la verde la IA sigue limitada hasta 
   return green and last(T.aiCaps[2]) == math.huge
 ''')
 
-scenario('offline, salida corta: con la verde la IA de delante acelera junto contigo y no te obliga a pasarla antes de la meta', SHORT_AI + '''
+scenario('offline, largada corta: con la verde la IA de delante acelera junto contigo y no te obliga a pasarla antes de la meta', SHORT_AI + '''
   T.cars[0].racePosition = 3; T.cars[1].racePosition = 1; T.cars[2].racePosition = 2
   newSession(); T.cars[0].racePosition = 3; T.cars[1].racePosition = 1; T.cars[2].racePosition = 2
   T.sim.timeToSessionStart = -100; run(0.5)
@@ -1778,7 +1832,7 @@ scenario('offline, salida corta: con la verde la IA de delante acelera junto con
     and msgCount('DEVUELVE') == 0
 ''')
 
-scenario('salida corta: al cruzar la meta no salta la bandera azul aunque el contador de vueltas no coincida', FL + '''
+scenario('largada corta: al cruzar la meta no salta la bandera azul aunque el contador de vueltas no coincida', FL + '''
   T.cfg.startMode = 2; T.cfg.formShort = true; T.physicsAllowed = true; T.sim.carsCount = 2
   T.cars[0].racePosition = 2; T.cars[1].racePosition = 1
   newSession(); T.cars[0].racePosition = 2; T.cars[1].racePosition = 1
@@ -2014,7 +2068,7 @@ scenario('radar en fila doble: te dice tu carril y te avisa si te pasas al del o
   local b = hudScreen()
   place(0, 3006, 60, 1.9); run(0.3)
   local c = hudScreen()
-  return a:find('CARRIL DERECHO', 1, true) ~= nil and b:find('PASATE A LA DERECHA', 1, true) ~= nil
+  return a:find('CARRIL DERECHO', 1, true) ~= nil and b:find('TOMA EL CARRIL DERECHO', 1, true) ~= nil
     and c:find('CARRIL DERECHO', 1, true) ~= nil and c:find('PASATE', 1, true) == nil
 ''')
 
@@ -2074,7 +2128,7 @@ scenario('radar con la pareja corrida hacia un lado: el carril se mide desde el 
   place(0, 3006, 60, -0.1); run(0.3)
   local wrong = hudScreen()
   return good:find('CARRIL DERECHO', 1, true) ~= nil and good:find('PASATE', 1, true) == nil
-    and wrong:find('PASATE A LA DERECHA', 1, true) ~= nil
+    and wrong:find('TOMA EL CARRIL DERECHO', 1, true) ~= nil
 ''')
 
 scenario('offline, las sanciones propias del juego se apagan con el Comisario activo y vuelven al apagarlo', '''

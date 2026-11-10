@@ -21,9 +21,9 @@ Antes de empezar, lee también `TRASPASO.md`: estado actual, decisiones del regl
 | `apps/lua/Steward/Steward.lua` | Toda la app (unas 5.000 líneas, en secciones numeradas). |
 | `apps/lua/Steward/manifest.ini` | Ventanas de la app y versión. |
 | `apps/lua/Steward/img/` | Íconos claros en 48, 80 y 160 px; `img/oscuro/` son los del estilo oscuro. |
-| `apps/lua/Steward/fonts/` | Fraunces, Inter, Geist Mono y Saira (licencia OFL), que la app carga con DWrite. Saira está reducida a letras latinas y fijada en tres cortes (normal, seminegrita y ancha negrita) a partir de la fuente variable de Google Fonts. |
+| `apps/lua/Steward/fonts/` | Fraunces, Inter, Geist Mono, Saira y Barlow Condensed cursiva (licencia OFL), que la app carga con DWrite. Saira está reducida a letras latinas y fijada en tres cortes (normal, seminegrita y ancha negrita) a partir de la fuente variable de Google Fonts. |
 | `apps/lua/Comisario/` | Aviso vacío que reemplaza la app vieja de quien venía de Comisario. Su `Comisario.lua` empieza con `-- STEWARD_STUB`; no borres esa marca, la app la usa para saber que no es la versión vieja. |
-| `servidor/comisario_servidor.lua` | Script online del servidor (versión 1.14). El servidor lo carga desde el gist. |
+| `servidor/comisario_servidor.lua` | Script online del servidor (versión 1.15). El servidor lo carga desde el gist. |
 | `test/` | Simulador de la API de CSP (`harness.lua`) y las pruebas. |
 | `arte/` | Generadores de íconos y logo. |
 | `web/` y `docs/` | El sitio web. `docs/` es lo que publica GitHub Pages; se genera con `web/`. |
@@ -41,22 +41,22 @@ python3 test/run_online.py apps/lua/Steward/Steward.lua
 python3 test/run_server.py servidor/comisario_servidor.lua
 ```
 
-En la versión 2.2.1 dan: 502 traducciones sin problemas, 218/218, 21/21 y 42/42. GitHub Actions corre lo mismo en cada push (`.github/workflows/pruebas.yml`). Si agregas o cambias una regla, agrega una prueba que falle sin tu cambio.
+En la versión 2.3.0 dan: 508 traducciones sin problemas, 223/223, 21/21 y 42/42. GitHub Actions corre lo mismo en cada push (`.github/workflows/pruebas.yml`). Si agregas o cambias una regla, agrega una prueba que falle sin tu cambio.
 
 Para revisar el diseño sin abrir el juego:
 
 - `python3 test/preview_settings.py salida.png es` dibuja la ventana de ajustes (`en` para inglés).
-- `python3 test/preview_steward.py salida.png es cristal` dibuja los indicadores (`medianoche`, `claro` o `sinfondo` para los otros estilos).
+- `python3 test/preview_steward.py salida.png es cristal` dibuja los indicadores (`resistencia`, `medianoche`, `claro` o `sinfondo` para los otros estilos).
 
 ## Reglas del código
 
 - Usa solo funciones de CSP verificadas en el SDK oficial (`acc-lua-sdk`). Las dudosas van dentro de `pcall`.
 - Lua admite 200 variables locales por archivo y la app está cerca del tope. Lo nuevo va dentro de una tabla existente (`W` para los ajustes, `HX` para los indicadores, `RS` para cosas de Steward).
-- Los textos que ve el piloto se escriben en español dentro de `tr('...')`, y la traducción va en la tabla `EN` al final del archivo, con los mismos huecos (`%s`, `%d`) en el mismo orden. El mensaje grande del juego no admite tildes: pasa por `plain()`.
+- Los textos que ve el piloto se escriben en español dentro de `tr('...')`, y la traducción va en la tabla `EN` al final del archivo, con los mismos huecos (`%s`, `%d`) en el mismo orden. El mensaje grande del juego no admite tildes: pasa por `plain()`. Los avisos al piloto se redactan como comunicados de dirección de carrera: impersonales, cortos y con el dato concreto ("Auto fuera de los límites de pista. Quedan 2 avisos"); las órdenes van en imperativo ("Cede la posición a...").
 - Los ajustes nuevos van en `DEFAULTS` con un valor que no cambie el comportamiento anterior. Si son parte del reglamento, también van en `RULE_KEYS`, y hay que subir el número de la clave `comisario:reglas:N` (hoy es 8), porque cambia el formato del mensaje online.
 - Las claves online siguen llamándose `comisario:*` a propósito, para no romper la compatibilidad con el script del servidor ni con versiones anteriores. No las renombres.
 - Los mensajes online viajan por el chat del servidor: menos de 175 bytes y al menos 200 ms entre uno y otro.
-- Los indicadores tienen cuatro estilos (`hudTheme`: 0 sin fondo, 1 claro, 2 Medianoche, 3 Cristal, el de fábrica desde la 2.2) con sus colores en `HX.PAL`. `HX.dark` agrupa Medianoche y Cristal (pozo del icono, rombo de la marca, íconos oscuros). En claro los títulos van en Fraunces; en Medianoche, títulos en Inter y números y etiquetas en Geist Mono; en Cristal, Saira, con la ancha negrita para títulos y números (`HX.font`, `HX.F.race`). La letra oficial de la F1 es privada: no la agregues al repo. Las barras con relleno pasan por `HX.fill` (franjas en Cristal). Los colores de las ventanas salen de `RS.tint()`. Siempre en tipo oración (`HX.sentence`).
+- Los indicadores tienen cinco estilos (`hudTheme`: 0 sin fondo, 1 claro, 2 Medianoche, 3 Cristal, 4 Resistencia, el de fábrica desde la 2.3) con sus colores en `HX.PAL`. Resistencia imita las transmisiones de carreras de resistencia (bloques negros con rojo, de esquinas rectas con el borde derecho inclinado, títulos en mayúsculas en Barlow Condensed cursiva: `HX.F.endu`; la carpeta solo trae las cursivas, por eso se piden solo por peso); no uses logos ni nombres de campeonatos reales. `HX.dark` agrupa Medianoche, Cristal y Resistencia (pozo del icono, rombo de la marca, íconos oscuros). En claro los títulos van en Fraunces; en Medianoche, títulos en Inter y números y etiquetas en Geist Mono; en Cristal, Saira, con la ancha negrita para títulos y números (`HX.font`, `HX.F.race`). La letra oficial de la F1 es privada: no la agregues al repo. Las barras con relleno pasan por `HX.fill` (franjas en Cristal). Los colores de las ventanas salen de `RS.tint()`. Siempre en tipo oración (`HX.sentence`).
 - Cada indicador se acomoda por separado (`FIXED_ORDER`: Status, Start, Msg, Pen). Sus ajustes son `hud<Clave>X`, `Y`, `S` (tamaño) y `On`; `hudFree` elige entre columna y libre. Para dibujar con el tamaño propio se usa `HX.es` dentro de `hs()`. El mapa para arrastrarlos está en `W.layoutMap`.
 - `RS` se declara arriba del archivo (junto a `RP`), así que se puede usar desde cualquier sección.
 - Los ajustes de quien venía de Comisario se copian una sola vez desde `Comisario.ini` (`RS.migrate`).

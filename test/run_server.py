@@ -69,7 +69,7 @@ scenario('velocidad ajustable desde las opciones del servidor', '''
   return cut and LINK.srvMode == 2 and LINK.srvSpeed == 60 and LINK.srvTick > 30
 ''', pre='SCRIPT_CFG = { rollingStart = 1, lockStart = 1, formationSpeed = 60 }')
 
-scenario('con rollingStart = 0 el script no hace nada y avisa a la app que la salida es parada', '''
+scenario('con rollingStart = 0 el script no hace nada y avisa a la app que la largada es parada', '''
   place(0, 0, 200); run(2)
   return #T.forcedCuts == 0 and #T.messages == 0 and LINK.srvMode == 1
 ''', pre='SCRIPT_CFG = { rollingStart = 0, lockStart = 1, formationSpeed = 100 }')
@@ -140,7 +140,7 @@ scenario('amarilla total decretada en la app: el limitador corta sobre esa veloc
   return free and cut and calm and #T.forcedCuts == n
 """)
 
-scenario('amarilla total tambien con salida parada (rollingStart = 0) y en practica', """
+scenario('amarilla total tambien con largada parada (rollingStart = 0) y en practica', """
   T.sim.raceSessionType = 1
   LINK.appLimit = 60; place(0, 0, 100)
   run(1, function () LINK.appTick = (LINK.appTick + 1) % 60000 end)
@@ -149,14 +149,14 @@ scenario('amarilla total tambien con salida parada (rollingStart = 0) y en pract
 
 TICK = "function () LINK.appTick = (LINK.appTick + 1) % 60000 end"
 
-scenario('la app elige salida parada: no hay formacion ni limitador aunque el servidor diga lanzada', """
+scenario('la app elige largada parada: no hay formacion ni limitador aunque el servidor diga lanzada', """
   LINK.appMode = 1
   T.sim.isSessionStarted = false; run(0.2, %s); T.sim.isSessionStarted = true
   place(0, 0, 200); run(2, %s)
   return #T.forcedCuts == 0 and #T.messages == 0 and LINK.srvMode == 0
 """ % (TICK, TICK))
 
-scenario('la app elige salida lanzada aunque el servidor diga parada', """
+scenario('la app elige largada lanzada aunque el servidor diga parada', """
   LINK.appMode = 2
   T.sim.isSessionStarted = false; run(0.2, %s); T.sim.isSessionStarted = true
   place(0, 0, 130); run(1, %s)
@@ -170,7 +170,7 @@ scenario('lockStart = 1: el servidor impone la lanzada aunque la app pida parada
   return #T.forcedCuts > 30 and LINK.srvMode == 2
 """ % (TICK, TICK), pre='SCRIPT_CFG = { rollingStart = 1, lockStart = 1, formationSpeed = 100 }')
 
-scenario('sin app (o con la app cerrada) vale el tipo de salida del servidor', """
+scenario('sin app (o con la app cerrada) vale el tipo de largada del servidor', """
   LINK.appMode = 1                                       -- quedo escrito, pero la app ya no responde
   place(0, 0, 130); run(1)
   return #T.forcedCuts > 30
@@ -210,13 +210,13 @@ scenario('sin requireApp, quien no tiene la app corre libre con la carrera lanza
   return #T.forcedCuts == 0
 """)
 
-scenario('salida corta desde el servidor: al largar, el auto va a su lugar en la fila y rige el limite de formacion', """
+scenario('largada corta desde el servidor: al largar, el auto va a su lugar en la fila y rige el limite de formacion', """
   T.cars[0].racePosition = 3; T.cars[1].racePosition = 1; T.cars[2].racePosition = 2
   T.cars[0].splinePosition = 0.985; T.cars[1].splinePosition = 0.99
   T.sim.isSessionStarted = false; run(0.2); T.sim.isSessionStarted = true
   run(0.1)
   local moved = #T.teleports == 1 and T.teleports[1].i == 0 and math.abs(T.teleports[1].z - 2980) < 1
-    and math.abs(T.teleports[1].dir.z + 1) < 0.001 and lastMsg():find('SALIDA LANZADA | Maximo 100 km/h') ~= nil
+    and math.abs(T.teleports[1].dir.z + 1) < 0.001 and lastMsg():find('LARGADA LANZADA | Maximo 100 km/h') ~= nil
   run(3)                                                 -- el otro auto sigue en la grilla, pegado a la meta: no es la verde
   local noGreen = msgCount('BANDERA VERDE') == 0 and #T.teleports == 1
   place(0, 3100, 130); run(1)
@@ -227,7 +227,7 @@ scenario('salida corta desde el servidor: al largar, el auto va a su lugar en la
   return moved and noGreen and capped and lastMsg():find('BANDERA VERDE') ~= nil and #T.forcedCuts == n and T.cars[1].lapCount == 0
 """, pre='SCRIPT_CFG = { rollingStart = 1, formationSpeed = 100, greenMeters = 100, startMeters = 500, twoWide = 0 }')
 
-scenario('salida corta: la distancia la fija la app; con 0 en la app se hace la vuelta completa aunque el servidor diga otra cosa', """
+scenario('largada corta: la distancia la fija la app; con 0 en la app se hace la vuelta completa aunque el servidor diga otra cosa', """
   LINK.appStart = 800; LINK.appMode = 2
   T.sim.isSessionStarted = false; run(0.2, %s); T.sim.isSessionStarted = true
   run(0.2, %s)
@@ -237,7 +237,7 @@ scenario('salida corta: la distancia la fija la app; con 0 en la app se hace la 
   return far and #T.teleports == 1 and msgCount('VUELTA DE FORMACION') == 1
 """ % (TICK, TICK, TICK, TICK), pre='SCRIPT_CFG = { rollingStart = 1, formationSpeed = 100, startMeters = 500, twoWide = 0 }')
 
-scenario('sin startMeters ni app, la salida lanzada sigue siendo de vuelta completa y nadie es movido', """
+scenario('sin startMeters ni app, la largada lanzada sigue siendo de vuelta completa y nadie es movido', """
   place(0, 0, 90); run(2)
   return #T.teleports == 0 and lastMsg():find('VUELTA DE FORMACION') ~= nil
 """)
@@ -262,7 +262,7 @@ scenario('descalificado por la app: el script lo manda a pits, y de nuevo si vue
 SHORT = 'SCRIPT_CFG = { rollingStart = 1, formationSpeed = 100, greenMeters = 100, startMeters = 500, twoWide = 0 }'
 SHORT2 = 'SCRIPT_CFG = { rollingStart = 1, formationSpeed = 100, greenMeters = 100, startMeters = 500 }'
 
-scenario('salida corta: despues de la bandera verde nadie vuelve a ser llevado a la fila, aunque el contador de vueltas siga en 0', """
+scenario('largada corta: despues de la bandera verde nadie vuelve a ser llevado a la fila, aunque el contador de vueltas siga en 0', """
   T.sim.carsCount = 1; T.cars[0].racePosition = 14
   T.sim.isSessionStarted = false; run(0.2); T.sim.isSessionStarted = true
   run(2)
@@ -273,7 +273,7 @@ scenario('salida corta: despues de la bandera verde nadie vuelve a ser llevado a
   c.splinePosition = 0.02; c.speedKmh = 150; run(1)       -- cruza la meta
   c.splinePosition = 0.30; c.speedKmh = 220; run(3)       -- sigue la vuelta: el contador del juego no ha subido
   c.splinePosition = 0.70; run(3); c.splinePosition = 0.92; run(3)
-  return first and green and c.lapCount == 0 and #T.teleports == 1 and msgCount('SALIDA LANZADA') == 1 and #T.forcedCuts == 0
+  return first and green and c.lapCount == 0 and #T.teleports == 1 and msgCount('LARGADA LANZADA') == 1 and #T.forcedCuts == 0
 """, pre=SHORT)
 
 scenario('quien entra con la carrera ya en marcha no es llevado a la fila ni limitado', """
@@ -282,7 +282,7 @@ scenario('quien entra con la carrera ya en marcha no es llevado a la fila ni lim
   return #T.teleports == 0 and #T.messages == 0 and #T.forcedCuts == 0
 """, pre=SHORT)
 
-scenario('salida corta: en la cuenta regresiva el auto va de inmediato a la fila y espera las luces sin controles; al largar no se le mueve otra vez', """
+scenario('largada corta: en la cuenta regresiva el auto va de inmediato a la fila y espera las luces sin controles; al largar no se le mueve otra vez', """
   T.sim.carsCount = 1
   T.sim.isSessionStarted = false
   place(0, 3450, 0)                                 -- la grilla, junto a la meta
@@ -290,7 +290,7 @@ scenario('salida corta: en la cuenta regresiva el auto va de inmediato a la fila
   local waits = #T.teleports == 0                   -- primero se deja que el juego termine de poner los autos
   run(1.5)
   local moved = #T.teleports == 1 and math.abs(T.teleports[1].z - 3000) < 1 and T.noInput == true
-    and lastMsg():find('SALIDA LANZADA | Espera las luces') ~= nil
+    and lastMsg():find('LARGADA LANZADA | Espera las luces') ~= nil
   run(12)                                           -- el resto de la cuenta regresiva
   local still = #T.teleports == 1
   T.sim.isSessionStarted = true; run(1)
@@ -323,7 +323,7 @@ scenario('cuenta regresiva: si el juego no deja mover el auto, no se bloquean lo
   return nothing and #T.teleports == 1
 """, pre=SHORT)
 
-scenario('cuenta regresiva: si se cambia a salida parada, el auto vuelve a su lugar de la grilla con los controles libres', """
+scenario('cuenta regresiva: si se cambia a largada parada, el auto vuelve a su lugar de la grilla con los controles libres', """
   T.sim.carsCount = 1
   T.sim.isSessionStarted = false
   LINK.appMode = 2; LINK.appStart = 500; LINK.appOn = 1
@@ -335,7 +335,7 @@ scenario('cuenta regresiva: si se cambia a salida parada, el auto vuelve a su lu
   return moved and back and #T.teleports == 2 and #T.forcedCuts == 0
 """ % (TICK, TICK, TICK), pre=SHORT)
 
-scenario('cuenta regresiva con vuelta de formacion completa o salida parada: nadie es movido', """
+scenario('cuenta regresiva con vuelta de formacion completa o largada parada: nadie es movido', """
   T.sim.isSessionStarted = false
   place(0, 3450, 0); run(8)
   return #T.teleports == 0 and T.noInput ~= true and #T.messages == 0
@@ -361,7 +361,7 @@ scenario('carrera reiniciada: en la nueva cuenta regresiva el auto vuelve a ir a
 scenario('al cargar, el script avisa una sola vez que version es', """
   T.sim.raceSessionType = ac.SessionType.Practice
   place(0, 0, 50); run(8)
-  local shown = #T.versionMsgs == 1 and T.versionMsgs[1]:find('STEWARD SERVIDOR 1.14', 1, true) ~= nil
+  local shown = #T.versionMsgs == 1 and T.versionMsgs[1]:find('STEWARD SERVIDOR 1.15', 1, true) ~= nil
   T.sim.raceSessionType = ac.SessionType.Race; run(8)
   return shown and #T.versionMsgs == 1
 """)
@@ -384,7 +384,7 @@ scenario("language = 'en': los mensajes del script salen en ingles", """
 scenario("language = 'en': el aviso de version tambien", """
   T.sim.raceSessionType = ac.SessionType.Practice
   place(0, 0, 50); run(8)
-  return #T.versionMsgs == 1 and T.versionMsgs[1] == 'STEWARD SERVER 1.14 | Server script loaded'
+  return #T.versionMsgs == 1 and T.versionMsgs[1] == 'STEWARD SERVER 1.15 | Server script loaded'
 """, pre="SCRIPT_CFG = { language = 'EN' }")
 
 scenario('fila doble (por defecto): el 1 y el 2 lado a lado (el 2 escalonado 4 m), el 3 en la fila siguiente', """

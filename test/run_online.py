@@ -90,7 +90,7 @@ def s2(a, b):
     sb = b.do('return screen()')
     return ('DRIVE-THROUGH | Causar un choque con Benja' in ma and 'DRIVE' not in mb.replace('MATIAS | drive-through', '')
             and 'MATIAS | drive-through: Causar un choque con Benja' in mb
-            and 'Incidentes: | 0x' in sb and 'debe pits' in sb and 'la sancion la decide su Steward' in sb)
+            and 'Incidentes: | 0x' in sb and 'debe pits' in sb and 'La sancion la resuelve su Steward' in sb)
 scenario('choque por alcance online: se sanciona el culpable en su app y el golpeado recibe el aviso', s2)
 
 
@@ -146,7 +146,7 @@ def s7(a, b):
     sb = b.do('return screen()')
     # 7 avisos mas el de la sancion por no levantar el pie a tiempo
     return (len(notes) == 8 and notes[0].startswith('drive-through') and notes[6].startswith('aviso 3/3')
-            and notes[7].startswith('+10 s: No levantaste') and 'Matias | 3x' in sb and '+20 s' in sb)
+            and notes[7].startswith('+10 s: Levantar el pie no') and 'Matias | 3x' in sb and '+20 s' in sb)
 scenario('muchos avisos seguidos salen de a uno, en orden y sin romper los limites del chat del servidor', s7)
 
 
@@ -165,7 +165,7 @@ def s9(a, b):
     a.do('place(0, 0, 170); place(1, 4.5, 150); run(0.5); hit(0); run(0.3); place(0, 20, 170)')
     b.do('place(0, 4.5, 150); place(1, 0, 170); run(0.5); hit(0); run(0.3); place(1, 20, 170)')
     both(a, b, 5)
-    asked = 'DEVUELVE LA POSICION | Deja pasar a Benja' in a.do('return lastMsg()')
+    asked = 'DEVUELVE LA POSICION | Cede la posicion a Benja' in a.do('return lastMsg()')
     told = 'MATIAS | debe devolver la posicion a Benja' in b.do('return table.concat(T.messages, " // ")')
     a.do('place(0, 0, 120); place(1, 30, 150)')
     b.do('place(0, 30, 150); place(1, 0, 120)')
@@ -183,9 +183,9 @@ def s10(a, b):
         p_.do('newSession(); T.sim.isOnlineRace = true; T.sim.timeToSessionStart = -100; place(0, 0, 60); place(1, 300, 60)')
     both(a, b, 2)
     mb = b.do('return table.concat(T.messages, " // ")')
-    return ('VUELTA DE FORMACION | Manten tu puesto y no pases de 80 km/h' in mb and b.do('return T.cfg.startMode') == 1
+    return ('VUELTA DE FORMACION | Manten la posicion. Maximo 80 km/h' in mb and b.do('return T.cfg.startMode') == 1
             and 'VUELTA DE FORMACION' in a.do('return table.concat(T.messages, " // ")'))
-scenario('online: el director elige salida lanzada y a todos les aparece la vuelta de formacion', s10)
+scenario('online: el director elige largada lanzada y a todos les aparece la vuelta de formacion', s10)
 
 
 def s11(a, b):
@@ -201,14 +201,14 @@ def s11(a, b):
                 p_.do('SRV.srvTick = SRV.srvTick + 1')
             both(x, y, 0.1)
         mx = x.do('return table.concat(T.messages, " // ")')
-        imposed = ('VUELTA DE FORMACION | Manten tu puesto y no pases de 70 km/h' in mx and x.do('return T.cfg.startMode') == 1
-                   and 'salida impuesta por el servidor' in x.do('return screen()'))
+        imposed = ('VUELTA DE FORMACION | Manten la posicion. Maximo 70 km/h' in mx and x.do('return T.cfg.startMode') == 1
+                   and 'largada impuesta por el servidor' in x.do('return screen()'))
         asked = x.do('return SRV.appSpeed') == 70 and x.do('return SRV.appTick') > 100 and x.do('return SRV.appGreen') == 100
         both(x, y, 4)                               # el script deja de responder: se vuelve a lo propio
-        if not (imposed and asked and 'salida impuesta por el servidor' not in x.do('return screen()')):
+        if not (imposed and asked and 'largada impuesta por el servidor' not in x.do('return screen()')):
             return False
     return True
-scenario('script del servidor: impone la salida lanzada y recibe de la app la velocidad de formacion (por cualquiera de los 3 enlaces)', s11)
+scenario('script del servidor: impone la largada lanzada y recibe de la app la velocidad de formacion (por cualquiera de los 3 enlaces)', s11)
 
 
 def s12(a, b):
@@ -229,7 +229,7 @@ def s13(a, b):
         b.do('T.cars[0].wheelsOutside = 4'); both(a, b, 1)
         b.do('T.cars[0].wheelsOutside = 0'); both(a, b, 5)
     mb = b.do('return table.concat(T.messages, " // ")')
-    return ('Atajo con ventaja' in mb and 'DRIVE-THROUGH | Limites de pista. Pasa por pits sin detenerte, tienes 2 vueltas' in mb
+    return ('Salida de pista con ventaja' in mb and 'DRIVE-THROUGH | Limites de pista. Pasa por pits sin detenerte, plazo: 2 vueltas' in mb
             and b.do('return T.cfg.tlMode') == 1)
 scenario('online: el reglamento Real Penalty del director se aplica completo a los demas', s13)
 
@@ -243,7 +243,7 @@ def s14(a, b):
     ignored = b.do('return #T.messages') == 0 and a.do('return #T.messages') == 0
     a.do("T.clickButton = 'Roja'; script.windowMain(0.016); T.clickButton = nil")
     both(a, b, 2)
-    red = ('BANDERA ROJA | Sesion detenida: maximo 70 km/h, sin adelantar, vuelve a pits. Orden de Matias' in b.do('return lastMsg()')
+    red = ('BANDERA ROJA | Sesion detenida. Maximo 70 km/h, prohibido adelantar, regresa a pits. Orden de Matias' in b.do('return lastMsg()')
            and 'ROJA' in b.do('return hudScreen()') and b.do('return SRV.appLimit') == 70 and a.do('return SRV.appLimit') == 70)
     a.do("T.clickButton = 'Verde'; script.windowMain(0.016); T.clickButton = nil")
     both(a, b, 2)
@@ -281,14 +281,14 @@ def s16(a, b):
         both(a, b, 0.1)
     free = (a.do('return SRV.appMode') == 1 and b.do('return SRV.appMode') == 1 and b.do('return T.cfg.startMode') == 2
             and 'enlazado con el script del servidor' in a.do('return screen()')
-            and 'salida impuesta' not in a.do('return screen()'))
+            and 'largada impuesta' not in a.do('return screen()'))
     a.do("T.clickRadio = 'Lanzada'; script.windowSettings(0.016); T.clickRadio = nil")
     for _ in range(160):
         for p_ in (a, b):
             p_.do('SRV.srvTick = SRV.srvTick + 1')
         both(a, b, 0.1)
     return free and a.do('return T.cfg.startMode') == 2 and a.do('return SRV.appMode') == 2 and b.do('return SRV.appMode') == 2
-scenario('servidor sin bloqueo: el tipo de salida se elige en la app y el del director vale para todos', s16)
+scenario('servidor sin bloqueo: el tipo de largada se elige en la app y el del director vale para todos', s16)
 
 def hash_key(text):
     h = 5381
@@ -357,7 +357,7 @@ def s18(a, b):
         b.do('T.cars[0].wheelsOutside = 4'); tick_both(a, b, 1)
         b.do('T.cars[0].wheelsOutside = 0'); tick_both(a, b, 5)
     mb = b.do('return table.concat(T.messages, " // ")')
-    return ('Atajo con ventaja' in mb and 'SANCION +5 s | Limites de pista' in mb and b.do('return SRV.appMode') == 0
+    return ('Salida de pista con ventaja' in mb and 'SANCION +5 s | Limites de pista' in mb and b.do('return SRV.appMode') == 0
             and 'a la espera del administrador' in b.do('return screen()'))
 scenario('servidor con clave sin el administrador conectado: vale el reglamento por defecto, no el del piloto', s18)
 
@@ -384,7 +384,7 @@ def s19(a, b):
 scenario('descalificado online: queda limitado a 50 km/h y los dos ven al mismo ganador', s19)
 
 def s20(a, b):
-    # salida corta online: el director la elige, cada app le pasa los metros al script y, cuando el script mueve
+    # largada corta online: el director la elige, cada app le pasa los metros al script y, cuando el script mueve
     # los autos a la fila, la verde sale sin dar la vuelta
     for p_ in (a, b):
         p_.do("SRV = T.shared['comisario:enlace:7|shared']")
@@ -400,13 +400,13 @@ def s20(a, b):
     a.do('place(0, 2900, 0); place(1, 2890, 0)')
     b.do('place(0, 2890, 0); place(1, 2900, 0)')
     tick_both(a, b, 4)
-    forming = ('Salida corta no disponible' not in a.do('return screen()') and 'BANDERA VERDE' not in a.do('return table.concat(T.messages, " // ")')
-               and 'SALIDA LANZADA | Manten tu puesto' in b.do('return table.concat(T.messages, " // ")'))
+    forming = ('Largada corta no disponible' not in a.do('return screen()') and 'BANDERA VERDE' not in a.do('return table.concat(T.messages, " // ")')
+               and 'LARGADA LANZADA | Manten la posicion' in b.do('return table.concat(T.messages, " // ")'))
     a.do('place(0, 3420, 95); place(1, 3410, 95)')
     b.do('place(0, 3410, 95); place(1, 3420, 95)')
     tick_both(a, b, 0.3)
     return asked and forming and 'BANDERA VERDE' in a.do('return lastMsg()') and 'BANDERA VERDE' in b.do('return lastMsg()')
-scenario('salida corta online: el director la elige, el script recibe los metros y la verde sale sin dar la vuelta', s20)
+scenario('largada corta online: el director la elige, el script recibe los metros y la verde sale sin dar la vuelta', s20)
 
 
 def s21(a, b):
