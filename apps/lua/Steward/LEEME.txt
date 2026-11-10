@@ -1,4 +1,4 @@
-STEWARD 2.0.0 (antes Comisario)
+STEWARD (antes Comisario)
 Steward: comisario de carrera para Assetto Corsa. Offline (contra la IA) y online
 (con amigos que tengan la app instalada).
 
@@ -16,7 +16,7 @@ Tus ajustes se copian solos la primera vez. Despues puedes borrar la carpeta
 apps/lua/Comisario.
 
 INSTALACION
-1. Arrastra el archivo Steward-2.0.0.zip a la ventana de Content Manager.
+1. Arrastra el zip de Steward (Steward-x.y.z.zip) a la ventana de Content Manager.
 2. Pulsa el icono de las tres rayas (arriba a la derecha) y luego "Install".
 3. Entra a una sesion. Mueve el mouse al borde derecho de la pantalla y abre
    "Steward" y "Steward: clasificacion" en la lista de apps.

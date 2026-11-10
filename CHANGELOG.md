@@ -1,5 +1,14 @@
 # Cambios
 
+## 2.2.1 — Textos más claros
+- Corregido: en el mapa para acomodar los indicadores y en los avisos con nombres de pilotos, las letras con tilde quedaban en minúscula ("SANCIóN").
+- La barra de estado dice "INCIDENTES 0x / 17" en vez de "INC 0x / 17".
+- En Sanciones, los deslizadores de puntos de incidente muestran "Nunca" cuando están en 0.
+- Textos de los ajustes más claros: "A más velocidad, sanción más dura" (antes "Sanción según la velocidad"), "Mostrar indicadores de ejemplo para acomodarlos" y los botones de prueba "Levantar el pie".
+- El LEEME del zip y el sitio web ya no nombran una versión vieja del archivo.
+- Las vistas previas de prueba funcionan también en Windows.
+- Sin cambios en las reglas ni en el script del servidor (sigue en 1.14).
+
 ## 2.2.0 — Estilo Cristal
 - Estilo nuevo **Cristal**, de fábrica: tarjetas de vidrio oscuro translúcidas con esquinas bien redondeadas, un brillo rojo F1 que baja desde arriba como vidrio iluminado, borde fino rojizo, letra Saira (cuadrada y ancha, al estilo de las transmisiones y juegos de F1; la letra oficial de la F1 es privada y no se puede incluir), el rombo de la marca en rojo y barras de progreso con franjas diagonales.
 - Las ventanas (Steward, clasificación y ajustes) y el mapa para acomodar los indicadores toman los colores del estilo: rojo con Cristal, coral con los demás.

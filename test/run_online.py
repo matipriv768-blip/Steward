@@ -139,7 +139,7 @@ scenario('online, la app no juzga las salidas ni los trompos de los otros autos'
 def s7(a, b):
     log = []
     both(a, b, 1)
-    a.do("press('Drive-through'); press('Levantar'); press('Tiempo'); press('Tiempo')")
+    a.do("press('Drive-through'); press('Levantar el pie'); press('Tiempo'); press('Tiempo')")
     a.do('local c = T.cars[0]; c.gas = 1; for n = 1, 3 do c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(3.5) end')
     both(a, b, 20, log)
     notes = [d['comText'] for (src, key, d) in log if key == 'comisario:nota:1' and src is a]

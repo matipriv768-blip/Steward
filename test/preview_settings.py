@@ -10,8 +10,8 @@ from lupa import luajit21 as lj
 from PIL import Image, ImageDraw, ImageFont
 
 APP = 'apps/lua/Steward/Steward.lua'
-REG = '/usr/share/fonts/opentype/inter/Inter-Regular.otf'
-BOLD = '/usr/share/fonts/opentype/inter/Inter-Bold.otf'
+REG = 'apps/lua/Steward/fonts/Inter-400.ttf'
+BOLD = 'apps/lua/Steward/fonts/Inter-700.ttf'
 SS = 2
 FS = 13          # tamano de letra de la interfaz
 TEXT_H = 17

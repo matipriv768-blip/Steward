@@ -73,13 +73,13 @@ scenario('practica: solo avisa, sin sancion', '''
 
 scenario('levantar: cumplida al soltar el acelerador 3 s', '''
   local c = place(0, 0, 150); c.gas = 1
-  press('Levantar'); run(1); c.gas = 0; run(3.2)
+  press('Levantar el pie'); run(1); c.gas = 0; run(3.2)
   return lastMsg():find('SANCION CUMPLIDA') ~= nil
 ''')
 
 scenario('levantar: no cumplida en plazo suma 10 s', '''
   local c = place(0, 0, 150); c.gas = 1
-  press('Levantar'); run(27)
+  press('Levantar el pie'); run(27)
   return lastMsg():find('SANCION %+10 s') ~= nil and screen():find('%+10 s') ~= nil
 ''')
 
@@ -307,13 +307,13 @@ scenario('corte forzado: usa la fisica solo si el juego lo permite', '''
   T.physicsAllowed = true
   T.cfg.forceCut = true
   place(0, 0, 150)
-  press('Levantar')
+  press('Levantar el pie')
   return #T.forcedCuts == 1 and T.forcedCuts[1] == 3
 ''')
 
 scenario('todos los botones de ajustes funcionan sin error', '''
   place(0, 0, 100)
-  for _, b in ipairs({'Aviso', 'Tiempo', 'Levantar', 'Drive-through', 'Rival 1: levantar', 'Rival 1: drive-through',
+  for _, b in ipairs({'Aviso', 'Tiempo', 'Levantar el pie', 'Drive-through', 'Rival 1: levantar el pie', 'Rival 1: drive-through',
       'iRacing', 'Sanciones reales (FIA)', 'Mixto', 'Abrir todos los indicadores', 'Cerrar todos', 'Permitir en esta pista',
       'Borrar sanciones y contadores'}) do
     press(b); run(0.5); draw()
@@ -334,7 +334,7 @@ scenario('sin permiso de la pista: la sancion de la IA va a la clasificacion y e
 scenario('IA levanta el pie: acelerador a cero 3 s y despues queda libre, sin limite de velocidad', '''
   T.physicsAllowed = true
   place(0, 0, 150); place(1, 300, 180); run(0.5)
-  press('Rival 1: levantar'); run(1)
+  press('Rival 1: levantar el pie'); run(1)
   local lifting = last(T.throttle[1]) == 0
   place(1, 300, 170); run(1); place(1, 300, 162); run(1.5)
   local s = screen()
@@ -344,7 +344,7 @@ scenario('IA levanta el pie: acelerador a cero 3 s y despues queda libre, sin li
 scenario('IA no levanta con un auto pegado detras: espera a que haya espacio', '''
   T.physicsAllowed = true
   place(0, 0, 150); place(1, 300, 180); place(2, 288, 180); run(0.5)
-  press('Rival 1: levantar'); run(5)
+  press('Rival 1: levantar el pie'); run(5)
   local waited = T.throttle[1] == nil and screen():find('debe levantar') ~= nil
   place(2, 200, 180); run(1)
   return waited and last(T.throttle[1]) == 0
@@ -353,14 +353,14 @@ scenario('IA no levanta con un auto pegado detras: espera a que haya espacio', '
 scenario('IA que levanta justo delante tuyo: aviso de precaucion y bandera amarilla', '''
   T.physicsAllowed = true
   place(0, 0, 150); place(1, 80, 180); run(0.5)
-  press('Rival 1: levantar'); run(0.5)
+  press('Rival 1: levantar el pie'); run(0.5)
   return lastMsg():find('ATENCION | Piloto1 levanta el pie delante tuyo') ~= nil and hudScreen():find('ATENCION') ~= nil
 ''')
 
 scenario('si la IA sigue acelerando pese a la orden, la sancion pasa a la clasificacion', '''
   T.physicsAllowed = true
   place(0, 0, 150); place(1, 300, 180); run(0.5)
-  press('Rival 1: levantar'); run(1)
+  press('Rival 1: levantar el pie'); run(1)
   place(1, 300, 200); run(1.5)
   local s = screen()
   return last(T.throttle[1]) == 1 and s:find('%+3 s') ~= nil and s:find('ignora las ordenes') ~= nil
@@ -397,7 +397,7 @@ scenario('choque fuerte de la IA contigo con permiso: la mandan a pits', '''
 scenario('al cerrar la app o reiniciar, la IA recupera el acelerador y se cancela el pedido de pits', '''
   T.physicsAllowed = true
   place(0, 0, 150); place(1, 300, 180); place(2, 600, 180); run(0.5)
-  press('Rival 1: levantar'); run(1)
+  press('Rival 1: levantar el pie'); run(1)
   for _, fn in ipairs(T.released) do fn() end
   return last(T.throttle[1]) == 1 and last(T.pitReq[1]) == false
 ''')
@@ -493,7 +493,7 @@ scenario('indicadores en carrera sin incidentes: solo la barra de estado', '''
   local idle = hudScreen()
   T.cfg.hudPlace = true
   local sample = hudScreen()
-  return idle:find('AVISO') == nil and idle:find('SANCION PENDIENTE') == nil and idle:find('CARRERA | LIMITES | INC 0x / 12') ~= nil
+  return idle:find('AVISO') == nil and idle:find('SANCION PENDIENTE') == nil and idle:find('CARRERA | LIMITES | INCIDENTES 0x / 12') ~= nil
     and sample:find('AVISO DEL COMISARIO') ~= nil and sample:find('SANCION PENDIENTE') ~= nil
 ''')
 
@@ -501,7 +501,7 @@ scenario('indicadores: una salida muestra el aviso explicado y actualiza la barr
   local c = place(0, 0, 150)
   c.wheelsOutside = 4; run(1)
   local s = hudScreen()
-  return s:find('AVISO 1/3 LIMITES DE PISTA | Saliste de la pista. Te quedan 2 avisos') ~= nil and s:find('INC 1x / 12') ~= nil
+  return s:find('AVISO 1/3 LIMITES DE PISTA | Saliste de la pista. Te quedan 2 avisos') ~= nil and s:find('INCIDENTES 1x / 12') ~= nil
 ''')
 
 scenario('indicadores: drive-through dice que hacer y cuantas vueltas quedan; al entrar a pits cambia la instruccion', '''
@@ -520,14 +520,14 @@ scenario('indicadores: drive-through dice que hacer y cuantas vueltas quedan; al
 
 scenario('indicadores: levantar el pie muestra el avance y el plazo', '''
   local c = place(0, 0, 150); c.gas = 1
-  press('Levantar'); run(0.5); c.gas = 0; run(1.5)
+  press('Levantar el pie'); run(0.5); c.gas = 0; run(1.5)
   local s = hudScreen()
   return s:find('LEVANTA EL PIE | Suelta el acelerador 3 segundos. Plazo: 23 s | 1.5 / 3 s') ~= nil
 ''')
 
 scenario('indicadores: dos sanciones pendientes se numeran, y el tiempo de sancion aparece en la barra', '''
   place(0, 0, 150).gas = 1
-  press('Drive-through'); press('Levantar'); press('Tiempo'); run(0.5)
+  press('Drive-through'); press('Levantar el pie'); press('Tiempo'); run(0.5)
   local s = hudScreen()
   return s:find('1 de 2') ~= nil and s:find('%+5 s') ~= nil
 ''')
@@ -550,7 +550,7 @@ scenario('practica: se ve, cuenta salidas e incidentes, y no sanciona nada', '''
   hit(0); run(4)                                    -- choque fuerte por alcance
   c.isInPitlane = true; place(0, 0, 120); run(1); c.isInPitlane = false
   local s = hudScreen()
-  return s:find('PRACTICA | SOLO CUENTA | SALIDAS 5 | INC 9x') ~= nil and screen():find('solo se cuenta, sin sanciones') ~= nil
+  return s:find('PRACTICA | SOLO CUENTA | SALIDAS 5 | INCIDENTES 9x') ~= nil and screen():find('solo se cuenta, sin sanciones') ~= nil
     and msgCount('SANCION') == 0 and msgCount('DRIVE') == 0 and msgCount('LEVANTA') == 0 and msgCount('INVALIDADA') == 0
 ''')
 
@@ -611,7 +611,7 @@ scenario('maximo de puntos: con 17x sigues en carrera, al pasarlo quedas descali
   preset('iRacing')
   local c = place(0, 0, 150)
   for n = 1, 17 do c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(4) end
-  local at17 = msgCount('DESCALIFICADO') == 0 and hudScreen():find('INC 17x / 17') ~= nil
+  local at17 = msgCount('DESCALIFICADO') == 0 and hudScreen():find('INCIDENTES 17x / 17') ~= nil
   c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(1)
   local h = hudScreen()
   return at17 and lastMsg():find('DESCALIFICADO | Pasaste el maximo de 17 puntos de incidente %(llevas 18x%)') ~= nil
@@ -1800,9 +1800,9 @@ scenario('salida corta: al cruzar la meta no salta la bandera azul aunque el con
 scenario('carrera reiniciada desde el menu: se borran sanciones y contadores aunque el juego no avise', '''
   local c = place(0, 0, 150)
   c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(5)
-  local had = screen():find('INC 0x') == nil and hudScreen():find('INC 1x') ~= nil
+  local had = screen():find('INCIDENTES 0x') == nil and hudScreen():find('INCIDENTES 1x') ~= nil
   T.sim.isSessionStarted = false; T.sim.timeToSessionStart = 15000; run(1)
-  return had and hudScreen():find('INC 0x') ~= nil
+  return had and hudScreen():find('INCIDENTES 0x') ~= nil
 ''')
 
 

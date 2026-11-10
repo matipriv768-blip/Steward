@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw, ImageFont
 APP = 'apps/lua/Steward/Steward.lua'
 FDIR = 'apps/lua/Steward/fonts/'
 IMG = 'apps/lua/Steward/img/'
-BOLD = '/usr/share/fonts/opentype/inter/Inter-Bold.otf'
-REG = '/usr/share/fonts/opentype/inter/Inter-Regular.otf'
+BOLD = 'apps/lua/Steward/fonts/Inter-700.ttf'
+REG = 'apps/lua/Steward/fonts/Inter-400.ttf'
 SS = 2  # supersampling
 _fonts = {}
 

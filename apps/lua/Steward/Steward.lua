@@ -23,7 +23,7 @@
   Codigo propio, escrito desde cero. No usa codigo ni archivos de otros plugins.
 ]]
 
-local VERSION = '2.2.0'
+local VERSION = '2.2.1'
 
 -- ---------------------------------------------------------------------------
 -- 1. AJUSTES (se guardan solos entre sesiones)
@@ -507,7 +507,7 @@ local function onNote(sender, data)
   local text = tostring(data.comText)
   if me and data.comAbout == me.sessionID then
     -- algo que te afecta: por ejemplo, la sancion al que te choco
-    announce(0, string.upper(name), text, me.lapCount + 1)
+    announce(0, RS.upper(name), text, me.lapCount + 1)
   else
     note(4, name .. ': ' .. text, nil, true)
   end
@@ -1015,7 +1015,7 @@ local function aiPenalty(i, car, kind, timeMult, reason, tellPlayer)
     how = tr('+%s s en la clasificación', seconds)
   end
   if tellPlayer then
-    announce(0, tr('SANCIÓN A %s', string.upper(driverName(i))), how .. ' - ' .. reason, car.lapCount + 1)
+    announce(0, tr('SANCIÓN A %s', RS.upper(driverName(i))), how .. ' - ' .. reason, car.lapCount + 1)
   else
     note(4, tr('Sanción a %s: %s', driverName(i), how .. ' - ' .. reason), car.lapCount + 1, true)
   end
@@ -1552,7 +1552,7 @@ local function verdictBody(g, v, level, upgraded)
       announce(1, tr('AVISO POR CONTACTO'), what .. pts, lap)
       share(1, tr('aviso: %s', what))
     elseif v == 0 then
-      announce(0, tr('AVISO A %s', string.upper(driverName(g))), tr('Por el contacto contigo'), lap)
+      announce(0, tr('AVISO A %s', RS.upper(driverName(g))), tr('Por el contacto contigo'), lap)
     else
       note(4, tr('Aviso a %s: %s', driverName(g), what), lap, true)
     end
@@ -1746,6 +1746,14 @@ end
 -- Ademas el auto tiene que terminar mas lento de lo que entro: un rebote no le quita velocidad.
 -- Si alguna rueda esta sobre un piano, la exigencia sube (WALL_G_KERB).
 RS.WALL_G, RS.WALL_G_KERB = 6, 10
+-- Mayusculas que tambien suben las letras con tilde y la ene (string.upper solo sube las letras sin tilde).
+function RS.upper(text)
+  return (string.upper(text):gsub('\195([\160-\190])', function (c)
+    if c == '\183' then return '\195' .. c end
+    return '\195' .. string.char(c:byte() - 32)
+  end))
+end
+
 function RS.onKerb(car)
   local ok, res = pcall(function ()
     local kerb = ac.SurfaceExtendedType and ac.SurfaceExtendedType.Kerb
@@ -4017,7 +4025,7 @@ local function drawHudStatus(c)
   end
   if cfg.incEnabled then
     sep()
-    local text = 'INC ' .. d.points .. 'x'
+    local text = tr('INCIDENTES %sx', d.points)
     if mode == 'race' then
       -- se muestra el limite mas cercano: la proxima sancion o el maximo antes de la descalificacion
       local limit = cfg.incStep > 0 and (math.floor(d.points / cfg.incStep) + 1) * cfg.incStep or nil
@@ -4111,7 +4119,7 @@ function RS.frame(key, name)
   local col = sel and hex(RS.tint().accent, 0.95) or rgbm(1, 1, 1, 0.45)
   ui.drawRect(vec2(r.x - m, r.y - m), vec2(r.x + r.w + m, r.y + r.h + m), col, hs(16), nil, sel and 2 or 1)
   HX.initFonts()
-  local label = string.upper(tr(name))
+  local label = RS.upper(tr(name))
   local fs = math.max(10, hs(11))
   ui.pushDWriteFont(HX.font(true))
   ui.dwriteDrawText(label, fs, vec2(px(r.x - m + hs(4)), px(math.max(2, r.y - m - fs - hs(5)))), col)
@@ -4561,7 +4569,7 @@ function W.tabRace(all)
 
   W.section(tr('Faltas en la largada'))
   W.check(tr('Vigilar la salida en falso'), 'jumpEnabled', tr('Moverse antes de la luz verde. Solo en salida parada.'))
-  W.check(tr('Sanción según la velocidad'), 'tiers',
+  W.check(tr('A más velocidad, sanción más dura'), 'tiers',
     tr('Como en Real Penalty. Pits: hasta 100 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Salida en falso: hasta 50 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Formación: pasar el límite, drive-through; pasarlo por más de un 25% o adelantar, stop and go de 30 s.'))
   if all or not cfg.tiers then
     W.kind(tr('Sanción en la largada'), 'jumpPenalty',
@@ -4633,8 +4641,8 @@ function W.tabIncidents(all)
   W.section(tr('Puntos de incidente'))
   W.hint(tr('Cada falta suma puntos (1x, 2x, 4x). Sirven para sancionar al piloto que acumula muchas faltas pequeñas.'))
   W.check(tr('Contar puntos de incidente'), 'incEnabled')
-  W.slider(tr('Descalificación al pasar de'), 'incDQ', 0, 80, tr('%.0f puntos'), tr('0 = nunca.'))
-  W.slider(tr('Sanción cada'), 'incStep', 0, 40, tr('%.0f puntos'), tr('0 = nunca.'))
+  W.slider(tr('Descalificación al pasar de'), 'incDQ', 0, 80, cfg.incDQ == 0 and tr('Nunca') or tr('%.0f puntos'), tr('0 = nunca.'))
+  W.slider(tr('Sanción cada'), 'incStep', 0, 40, cfg.incStep == 0 and tr('Nunca') or tr('%.0f puntos'), tr('0 = nunca.'))
   if cfg.incStep > 0 or all then
     W.kind(tr('Sanción al llegar a ese número'), 'incPenalty')
   end
@@ -4756,7 +4764,7 @@ function W.layoutMap()
     ui.drawRectFilled(vec2(bx, by), vec2(bx + bw, by + bh), hex(sel and tint.sel or tint.hover, on and 1 or 0.45), 4)
     ui.drawRect(vec2(bx, by), vec2(bx + bw, by + bh), hex(sel and tint.accent or tint.line, on and 1 or 0.5), 4, nil, 1)
     ui.pushDWriteFont(cfg.hudTheme == 3 and HX.F.race.bold or HX.F.mono)
-    ui.dwriteDrawText(string.upper(tr(item[3])), 9, vec2(bx + 4, by + math.max(1, bh / 2 - 6)), hex(on and tint.text or tint.dim))
+    ui.dwriteDrawText(RS.upper(tr(item[3])), 9, vec2(bx + 4, by + math.max(1, bh / 2 - 6)), hex(on and tint.text or tint.dim))
     ui.popDWriteFont()
   end
   ui.setCursor(vec2(p.x, p.y + mh + 6))
@@ -4764,7 +4772,7 @@ function W.layoutMap()
 end
 
 function W.tabScreen(all)
-  W.check(tr('Mostrar un ejemplo para acomodarla'), 'hudPlace', tr('Deja a la vista todos los indicadores mientras eliges el lugar y el tamaño.'))
+  W.check(tr('Mostrar indicadores de ejemplo para acomodarlos'), 'hudPlace', tr('Deja a la vista todos los indicadores mientras eliges el lugar y el tamaño.'))
   W.radio(tr('Estilo'), 'hudTheme', { tr('Sin fondo'), tr('Claro'), tr('Medianoche'), tr('Cristal') }, 0,
     tr('Cristal: tarjetas de vidrio oscuro translúcidas con un brillo rojo. Medianoche: casi negras con borde fino. Claro: tarjetas de papel. Sin fondo: solo íconos y letras con contorno, directo sobre la pista.'), true)
   W.slider(tr('Tamaño'), 'hudScale', 0.6, 2.5, '%.1f', tr('Tamaño de todos los indicadores juntos.'), true)
@@ -4852,12 +4860,12 @@ function W.tabMore(all)
     ui.sameLine(0, 6)
     if ui.button(tr('Tiempo')) then issuePenalty(KIND_TIME, tr('Prueba'), car) end
     ui.sameLine(0, 6)
-    if ui.button(tr('Levantar')) then issuePenalty(KIND_LIFT, tr('Prueba'), car) end
+    if ui.button(tr('Levantar el pie')) then issuePenalty(KIND_LIFT, tr('Prueba'), car) end
     ui.sameLine(0, 6)
     if ui.button('Drive-through') then issuePenalty(KIND_DT, tr('Prueba'), car) end
     local rival = ac.getCar(1)
     if rival and not online then
-      if ui.button(tr('Rival 1: levantar')) then aiPenalty(1, rival, KIND_LIFT, 1, tr('Prueba'), true) end
+      if ui.button(tr('Rival 1: levantar el pie')) then aiPenalty(1, rival, KIND_LIFT, 1, tr('Prueba'), true) end
       ui.sameLine(0, 6)
       if ui.button(tr('Rival 1: drive-through')) then aiPenalty(1, rival, KIND_DT, 1, tr('Prueba'), true) end
     end
@@ -4997,6 +5005,7 @@ EN['CONTACTO'] = 'CONTACT'
 EN['CHOQUE'] = 'CRASH'
 EN['AVISO POR CONTACTO'] = 'CONTACT WARNING'
 EN['AVISO A %s'] = 'WARNING FOR %s'
+EN['INCIDENTES %sx'] = 'INCIDENTS %sx'
 EN['INCIDENTE DE CARRERA'] = 'RACING INCIDENT'
 EN['INCIDENTE BAJO INVESTIGACIÓN'] = 'INCIDENT UNDER INVESTIGATION'
 EN['GOLPE CONTRA EL MURO'] = 'WALL HIT'
@@ -5363,7 +5372,7 @@ EN['Sin salida corta, la primera vuelta es de formación y el juego la cuenta: c
 EN['Faltas en la largada'] = 'Start offences'
 EN['Vigilar la salida en falso'] = 'Watch for jump starts'
 EN['Moverse antes de la luz verde. Solo en salida parada.'] = 'Moving before the green light. Standing starts only.'
-EN['Sanción según la velocidad'] = 'Penalty depends on speed'
+EN['A más velocidad, sanción más dura'] = 'The faster, the harsher the penalty'
 EN['Como en Real Penalty. Pits: hasta 100 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Salida en falso: hasta 50 km/h, drive-through; hasta 200, stop and go de 10 s; más, descalificación. Formación: pasar el límite, drive-through; pasarlo por más de un 25% o adelantar, stop and go de 30 s.'] = 'As in Real Penalty. Pits: up to 100 km/h, drive-through; up to 200, 10 s stop and go; above, disqualification. Jump start: up to 50 km/h, drive-through; up to 200, 10 s stop and go; above, disqualification. Formation: over the limit, drive-through; over it by more than 25% or overtaking, 30 s stop and go.'
 EN['Sanción en la largada'] = 'Start penalty'
 EN['Por salida en falso, o por correr o adelantar antes de la bandera verde. Se usa cuando la sanción no depende de la velocidad.'] = 'For a jump start, or for speeding or overtaking before the green flag. Used when the penalty does not depend on speed.'
@@ -5428,6 +5437,7 @@ EN['Contar puntos de incidente'] = 'Count incident points'
 EN['Descalificación al pasar de'] = 'Disqualification above'
 EN['%.0f puntos'] = '%.0f points'
 EN['0 = nunca.'] = '0 = never.'
+EN['Nunca'] = 'Never'
 EN['Sanción cada'] = 'Penalty every'
 EN['Sanción al llegar a ese número'] = 'Penalty when reaching that number'
 EN['Cuánto suma cada falta'] = 'Points for each offence'
@@ -5475,7 +5485,7 @@ EN['Velocidad máxima'] = 'Top speed'
 EN['Los botones Amarilla total, Roja y Verde están en la ventana Steward. Offline los usas tú; online, solo el director de carrera.'] = 'The Full course yellow, Red and Green buttons are in the Steward window. Offline you use them; online, only the race director.'
 
 -- ajustes: pantalla
-EN['Mostrar un ejemplo para acomodarla'] = 'Show a sample to position it'
+EN['Mostrar indicadores de ejemplo para acomodarlos'] = 'Show sample indicators to position them'
 EN['Deja a la vista todos los indicadores mientras eliges el lugar y el tamaño.'] = 'Keeps every indicator visible while you choose the place and size.'
 EN['Tamaño'] = 'Size'
 EN['Altura'] = 'Height'
@@ -5507,7 +5517,6 @@ EN['Pruebas'] = 'Tests'
 EN['Botones para ver cada sanción sin cometer la falta:'] = 'Buttons to see each penalty without committing the offence:'
 EN['Aviso'] = 'Warning'
 EN['Así se ve un aviso'] = 'This is what a notice looks like'
-EN['Levantar'] = 'Lift off'
-EN['Rival 1: levantar'] = 'Rival 1: lift off'
+EN['Rival 1: levantar el pie'] = 'Rival 1: lift off'
 EN['Rival 1: drive-through'] = 'Rival 1: drive-through'
 EN['Borrar sanciones y contadores'] = 'Clear penalties and counters'

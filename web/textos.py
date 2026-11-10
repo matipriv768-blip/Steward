@@ -65,7 +65,7 @@ T = {
  'net_link': ('se avisan entre sí', 'they talk to each other'),
  'install_eyebrow': ('Instalar', 'Install'), 'install_h2': ('Listo en cinco minutos.', 'Ready in five minutes.'),
  'i1_t': ('Descarga el zip', 'Download the zip'),
- 'i1_p': ('Baja el archivo Steward-2.0.0.zip desde la página de versiones en GitHub.', 'Get Steward-2.0.0.zip from the releases page on GitHub.'),
+ 'i1_p': ('Baja el zip de la última versión (Steward-x.y.z.zip) desde la página de versiones en GitHub.', 'Get the latest zip (Steward-x.y.z.zip) from the releases page on GitHub.'),
  'i2_t': ('Arrástralo a Content Manager', 'Drop it on Content Manager'),
  'i2_p': ('Suéltalo en la ventana de Content Manager y confirma. Si tenías Comisario, el zip lo reemplaza y tus ajustes pasan solos a Steward.',
           'Drop it on the Content Manager window and confirm. If you had Comisario, the zip replaces it and your settings move over to Steward by themselves.'),
