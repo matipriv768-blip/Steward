@@ -178,7 +178,7 @@ Más detalles en [`servidor/INSTRUCCIONES_SERVIDOR.txt`](servidor/INSTRUCCIONES_
 El engranaje de la ventana Steward abre los ajustes:
 
 - Arriba: idioma, **Steward activo** y **Mostrar todas las opciones** (sin marcar se ven solo las principales).
-- Pestañas: **Inicio** (resumen del reglamento y clave de administrador), **Largada**, **Pista** (límites y pits), **Contactos**, **Sanciones** (duraciones y puntos de incidente), **Banderas**, **Pantalla** (estilo Cristal, Medianoche, claro o sin fondo; tamaño, lugar y visibilidad de cada indicador, con un mapa para arrastrarlos) y **Más** (IA, registro y botones de prueba).
+- Pestañas: **Inicio** (resumen del reglamento y clave de administrador), **Largada**, **Pista** (límites y pits), **Contactos**, **Sanciones** (duraciones y puntos de incidente), **Banderas**, **Pantalla** (estilo Cristal, Medianoche, claro o sin fondo; tamaño, lugar y visibilidad de cada indicador, con un mapa para arrastrarlos) y **Más** (IA, registro e informes, y botones de prueba).
 - Donde hay un **(?)**, la explicación aparece al pasar el mouse por encima.
 
 ![Ventana de ajustes](docs/ajustes.png)
@@ -216,6 +216,7 @@ Repórtalo en la pestaña [Issues](https://github.com/matipriv768-blip/Steward/i
 - **IA**: también es vigilada y cumple en pista, si la pista lo permite (sin probar todavía en el juego).
 - **Online**: cada piloto es vigilado por su propia app y todas se avisan entre sí. El administrador impone su reglamento y las banderas a todo el servidor.
 - **Ganador con las sanciones aplicadas** al terminar la carrera.
+- **Informe de cada carrera y clasificación**: un archivo de texto con el resumen por piloto (puntos, salidas, contactos, sanciones, cumplidas y tiempo), el orden o el resultado corregido y todos los avisos, en `Documentos\Assetto Corsa\logs\steward_informes`. Sirve para revisar la carrera después o llevar un campeonato.
 - **Español e inglés**.
 
 ![Banderas y sanciones](docs/senales.png)
@@ -223,10 +224,12 @@ Repórtalo en la pestaña [Issues](https://github.com/matipriv768-blip/Steward/i
 ## Estado del proyecto y límites conocidos
 
 - Probado en el juego por su autor: offline contra la IA en Spa (salida lanzada corta en una y dos filas, con hasta 14 autos) y en un servidor propio con uno o dos pilotos (sanciones, salida lanzada corta, envío a pits del descalificado, administrador, interfaz fija e íconos). No se ha probado en servidores públicos ni con grillas grandes online. La fila doble online (script 1.12) y el radar de la formación aún no se prueban en el juego.
-- Las sanciones que cumple la IA en pista, las banderas con varios autos y el aviso de ganador solo están verificados con el simulador de pruebas de este repositorio. Si lo pruebas, se agradece el reporte.
+- En noviembre de 2026 se probaron en el juego, contra la IA, el arreglo de los pianos (2.1), la amarilla total, la bandera azul y los avisos de contacto de la IA. Las versiones 2.2 y 2.3, y las sanciones al piloto en ellas, todavía no se prueban en el juego.
+- Las sanciones que cumple la IA en pista, las banderas con varios autos, el aviso de ganador y el informe de la sesión solo están verificados con el simulador de pruebas de este repositorio. Si lo pruebas, se agradece el reporte.
 - La descalificación no expulsa a nadie del servidor ni cambia la tabla de resultados del juego.
 - Todo corre en el PC de cada piloto: la clave de administrador frena a un piloto común, no a alguien que modifique su copia de la app.
 - Online, quien no tenga la app no es vigilado.
+- Online, cada app juzga solo a su propio auto: con mucho lag, dos pilotos pueden ver distinto un mismo contacto. No hay un árbitro central.
 - No incluye cruce de la línea de salida de pits, DRS ni coche de seguridad.
 
 ---

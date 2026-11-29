@@ -116,6 +116,10 @@ end
 io.load = function (path) return T.files[path] end
 io.fileExists = function (path) return T.files[path] ~= nil end
 io.deleteFile = function (path) T.files[path] = nil end
+-- carpetas (2.3, informe de la sesion). T.noDirs simula un juego que no deja crear carpetas.
+T.dirs = {}
+io.dirExists = function (path) if T.noDirs then error('sin io.dirExists') end return T.dirs[path] == true end
+io.createDir = function (path) if T.noDirs then error('sin io.createDir') end T.dirs[path] = true end
 os.preciseClock = function () T.time = T.time + 10; return T.time end
 T.teleports = {}            -- autos movidos con physics.setCarPosition: { i, z }
 T.pitTeleports = {}         -- autos enviados a pits

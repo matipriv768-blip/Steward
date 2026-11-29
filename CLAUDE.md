@@ -41,7 +41,7 @@ python3 test/run_online.py apps/lua/Steward/Steward.lua
 python3 test/run_server.py servidor/comisario_servidor.lua
 ```
 
-En la versión 2.2.0 dan: 501 traducciones sin problemas, 218/218, 21/21 y 42/42. GitHub Actions corre lo mismo en cada push (`.github/workflows/pruebas.yml`). Si agregas o cambias una regla, agrega una prueba que falle sin tu cambio.
+En la versión 2.3.0 dan: 519 traducciones sin problemas, 222/222, 22/22 y 42/42. GitHub Actions corre lo mismo en cada push (`.github/workflows/pruebas.yml`). Si agregas o cambias una regla, agrega una prueba que falle sin tu cambio.
 
 Para revisar el diseño sin abrir el juego:
 
@@ -55,11 +55,14 @@ Para revisar el diseño sin abrir el juego:
 - Los textos que ve el piloto se escriben en español dentro de `tr('...')`, y la traducción va en la tabla `EN` al final del archivo, con los mismos huecos (`%s`, `%d`) en el mismo orden. El mensaje grande del juego no admite tildes: pasa por `plain()`.
 - Los ajustes nuevos van en `DEFAULTS` con un valor que no cambie el comportamiento anterior. Si son parte del reglamento, también van en `RULE_KEYS`, y hay que subir el número de la clave `comisario:reglas:N` (hoy es 8), porque cambia el formato del mensaje online.
 - Las claves online siguen llamándose `comisario:*` a propósito, para no romper la compatibilidad con el script del servidor ni con versiones anteriores. No las renombres.
-- Los mensajes online viajan por el chat del servidor: menos de 175 bytes y al menos 200 ms entre uno y otro.
+- Los mensajes online viajan escondidos por el chat del servidor (`ac.OnlineEvent`): menos de 175 bytes y al menos 200 ms entre uno y otro. La app los manda de a uno cada 0,6 s desde `net.outbox` (tope 12). Estado, reglamento y orden de bandera (`state`, `rules`, `ctl`) no se repiten en la fila; si se llena se descarta el aviso (`note`) más antiguo, y `ctl` sale primero (desde la 2.3).
 - Los indicadores tienen cuatro estilos (`hudTheme`: 0 sin fondo, 1 claro, 2 Medianoche, 3 Cristal, el de fábrica desde la 2.2) con sus colores en `HX.PAL`. `HX.dark` agrupa Medianoche y Cristal (pozo del icono, rombo de la marca, íconos oscuros). En claro los títulos van en Fraunces; en Medianoche, títulos en Inter y números y etiquetas en Geist Mono; en Cristal, Saira, con la ancha negrita para títulos y números (`HX.font`, `HX.F.race`). La letra oficial de la F1 es privada: no la agregues al repo. Las barras con relleno pasan por `HX.fill` (franjas en Cristal). Los colores de las ventanas salen de `RS.tint()`. Siempre en tipo oración (`HX.sentence`).
 - Cada indicador se acomoda por separado (`FIXED_ORDER`: Status, Start, Msg, Pen). Sus ajustes son `hud<Clave>X`, `Y`, `S` (tamaño) y `On`; `hudFree` elige entre columna y libre. Para dibujar con el tamaño propio se usa `HX.es` dentro de `hs()`. El mapa para arrastrarlos está en `W.layoutMap`.
 - `RS` se declara arriba del archivo (junto a `RP`), así que se puede usar desde cualquier sección.
 - Los ajustes de quien venía de Comisario se copian una sola vez desde `Comisario.ini` (`RS.migrate`).
+- Desde la 2.3, todo lo que pasa por `announce()` y `note()` también va al informe de la sesión (`RS.repAdd`, `RS.repWrite`), solo en carrera y clasificación y si `writeLog` está activo. La carpeta `steward_informes` se crea con `io.createDir` dentro de `pcall`; si falla, el informe va junto al registro. Esa función no está confirmada en el juego: revisa en el registro o en la carpeta si se creó.
+- El primer error interno de cada sesión se avisa en pantalla (`RS.errWarned`).
+- Para revisar en una prueba algo interno de la app (como la fila de mensajes), `test/run_online.py` tiene `find_internals`, que lo busca con `debug.getupvalue`. La app no expone nada para las pruebas.
 - No copies código de otros plugins.
 
 ## Publicar una versión

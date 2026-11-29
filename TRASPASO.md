@@ -15,12 +15,12 @@ Steward es una app Lua para Assetto Corsa con Custom Shaders Patch (CSP), hecha 
 
 | Qué | Estado |
 | - | - |
-| Repo | https://github.com/matipriv768-blip/Steward (público, rama `main`). Todo está subido; el último commit es `927e246`. |
-| Versión en el repo | 2.2.0, con el estilo Cristal en rojo F1 y la letra Saira. |
-| Versión instalada en el PC de Matías | 2.1.0. La 2.2.0 todavía no la copia al juego ni se ha visto en pantalla real. |
-| Releases publicadas en GitHub | v1.5.0, v1.6.3, v1.6.4 y v2.0.0. Faltan la 2.1.0 y la 2.2.0, que las publica él (ver 7). |
+| Repo | https://github.com/matipriv768-blip/Steward (público, rama `main`). Todo está subido. |
+| Versión en el repo | 2.3.0 (29 nov 2026), versión de estabilidad sobre la 2.2.0 (estilo Cristal en rojo F1 y letra Saira). |
+| Versión instalada en el PC de Matías | 2.1.0 (revisado el 10 nov). La 2.2 y la 2.3 no se han visto en pantalla real. |
+| Releases publicadas en GitHub | v1.5.0, v1.6.3, v1.6.4 y v2.0.0. Faltan la 2.1.0, la 2.2.0 y la 2.3.0, que las publica él (ver 7); basta con publicar la 2.3.0. |
 | Script del servidor | 1.14, sin cambios desde la 2.0. Vive en su gist. |
-| Pruebas | 501 traducciones, 218/218, 21/21 y 42/42. GitHub Actions las pasa en verde. |
+| Pruebas | 519 traducciones, 222/222, 22/22 y 42/42. GitHub Actions las pasa en verde. |
 | Sitio web | https://matipriv768-blip.github.io/Steward/ (sale de `docs/`). Todavía muestra el diseño de la 2.0. |
 | Respaldo | Rama `respaldo-2026-11-10` en GitHub, más un zip con el historial completo (ver 11). |
 
@@ -89,6 +89,13 @@ No las cambies sin preguntarle. Varias salen de cosas que le molestaron probando
   - `SairaExpanded-700.ttf`
 - Al actualizar, todos pasan una vez a Cristal: migración `uiVersion < 6` → `hudTheme = 3`.
 
+### 2.3.0 (versión de estabilidad, 29 nov 2026)
+
+Matías pidió evaluar el proyecto a Gemini y ChatGPT con un resumen. Las tres evaluaciones (6,0, 6,5 y 7,2 sobre 10) coincidieron en: probar en el juego lo pendiente, dividir el archivo grande, un informe de incidentes por carrera y versiones fijas. ChatGPT, que sí abrió el código, encontró que la fila de mensajes online podía borrar una orden de bandera. La 2.3 no agrega reglas:
+- La fila de mensajes nunca descarta `ctl`, `rules` ni `state`, y `ctl` sale primero.
+- Informe de la sesión en `logs/steward_informes` (`RS.repAdd`, `RS.repWrite`).
+- El primer error interno de cada sesión se avisa en pantalla.
+
 ### Probado en el juego (con permiso, en su PC)
 
 - Funcionan:
@@ -101,13 +108,16 @@ No las cambies sin preguntarle. Varias salen de cosas que le molestaron probando
 
 ## 5. Pendiente
 
-1. Ver la 2.2.0 dentro del juego (Cristal rojo, Saira) y confirmar que se lee bien en pantalla real.
+1. Ver la 2.3.0 dentro del juego (Cristal rojo, Saira) y confirmar que se lee bien en pantalla real, también en otra resolución.
+   - Revisar que se cree la carpeta `Documentos\Assetto Corsa\logs\steward_informes` con el informe; si el informe aparece suelto en `logs`, es que `io.createDir` no funcionó.
 2. Probar las sanciones al piloto manejando él.
-3. Publicar las releases v2.1.0 y v2.2.0 en GitHub (las hace él; dale los pasos y el texto en texto plano).
-4. Sitio web y video. Muestran el diseño de la 2.0, así que cuando quiera habrá que:
+3. Publicar la release v2.3.0 en GitHub (la hace él; dale los pasos y el texto en texto plano).
+4. Dividir `Steward.lua` en módulos con `require`, de a uno y con las pruebas después de cada paso, recién cuando la 2.3 esté probada en el juego.
+5. Versión fija del script del servidor para otros administradores (dirección a un archivo de una release, no al gist que cambia).
+6. Sitio web y video. Muestran el diseño de la 2.0, así que cuando quiera habrá que:
    - regenerar las imágenes (`python3 video/generar_hud.py` y las capturas de `docs/`);
    - actualizar `web/textos.py`.
-5. Se le ofreció usar Saira en los otros estilos; no ha respondido.
+7. Se le ofreció usar Saira en los otros estilos; no ha respondido.
 
 ## 6. Cómo se prueba sin el juego
 
@@ -129,10 +139,10 @@ python3 herramientas/empaquetar.py                          # crea Steward-<vers
 
 1. Entrar a https://github.com/matipriv768-blip/Steward/releases.
 2. Apretar "Draft a new release".
-3. En "Choose a tag" escribir `v2.2.0` y elegir "Create new tag".
-4. Título: `Steward 2.2.0`.
+3. En "Choose a tag" escribir `v2.3.0` y elegir "Create new tag".
+4. Título: `Steward 2.3.0`.
 5. Pegar la descripción en texto plano (se saca de la entrada de `CHANGELOG.md`, sin asteriscos ni almohadillas).
-6. Arrastrar el zip `Steward-2.2.0.zip` donde dice "Attach binaries".
+6. Arrastrar el zip `Steward-2.3.0.zip` donde dice "Attach binaries".
 7. Apretar "Publish release".
 
 ## 8. Su PC y cómo probar en el juego

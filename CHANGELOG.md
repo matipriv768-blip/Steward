@@ -1,5 +1,12 @@
 # Cambios
 
+## 2.3.0 — Más estable
+Versión de estabilidad: no cambia ninguna regla ni el script del servidor (sigue en 1.14).
+- Online, la orden de bandera del director (amarilla total, roja, verde) ya no se puede perder. Los mensajes entre apps salen de a uno cada 0,6 s desde una fila de 12. Antes, si una montonera llenaba la fila de avisos, se borraba el mensaje más antiguo aunque fuera la bandera roja, que recién se repetía 5 s después. Ahora se descarta el aviso más antiguo, nunca una orden de bandera, el reglamento ni el estado, y la orden de bandera sale antes que todo lo que espera.
+- Informe de la sesión: en cada carrera y clasificación queda un archivo de texto en `Documentos\Assetto Corsa\logs\steward_informes`, con el resumen por piloto (puntos, salidas, contactos, sanciones, cumplidas y tiempo), el orden o el resultado corregido y todos los avisos. Se rehace cada pocos segundos, así que queda aunque se cierre el juego. Se apaga junto con el registro (Más > Guardar registro e informes en archivo).
+- Si la app tiene un error interno, ahora lo avisa una vez en pantalla ("STEWARD: ERROR INTERNO"). Antes solo se veía en la ventana Steward y en el registro, y algunas reglas podían quedar sin revisarse sin que el piloto lo supiera.
+- Documentación: el README dice qué se probó en el juego en noviembre de 2026 y qué no, y que online cada app juzga solo a su propio auto.
+
 ## 2.2.0 — Estilo Cristal
 - Estilo nuevo **Cristal**, de fábrica: tarjetas de vidrio oscuro translúcidas con esquinas bien redondeadas, un brillo rojo F1 que baja desde arriba como vidrio iluminado, borde fino rojizo, letra Saira (cuadrada y ancha, al estilo de las transmisiones y juegos de F1; la letra oficial de la F1 es privada y no se puede incluir), el rombo de la marca en rojo y barras de progreso con franjas diagonales.
 - Las ventanas (Steward, clasificación y ajustes) y el mapa para acomodar los indicadores toman los colores del estilo: rojo con Cristal, coral con los demás.

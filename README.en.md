@@ -177,7 +177,7 @@ Go to your gist, press **Edit**, replace the whole content with the new file and
 The gear icon on the Steward window opens the settings:
 
 - At the top: language, **Steward on** and **Show all options** (unticked, only the main options are shown).
-- Tabs: **Home** (rules summary and administrator key), **Start**, **Track** (limits and pits), **Contacts**, **Penalties** (durations and incident points), **Flags**, **Display** (light, dark or no-background style, indicator size and position) and **More** (AI, log and test buttons).
+- Tabs: **Home** (rules summary and administrator key), **Start**, **Track** (limits and pits), **Contacts**, **Penalties** (durations and incident points), **Flags**, **Display** (light, dark or no-background style, indicator size and position) and **More** (AI, log and reports, and test buttons).
 - Where there is a **(?)**, the explanation shows up when you hover over it.
 
 *The images on this page are drawings made with the test simulator, not in-game screenshots.*
@@ -210,6 +210,7 @@ Report it in the [Issues](https://github.com/matipriv768-blip/Steward/issues) ta
 - **AI** is watched too and serves penalties on track, if the track allows it (not yet tested in game).
 - **Online**: each driver is watched by their own app and the apps report to each other. The administrator sets the rules and flags for the whole server.
 - **Winner with penalties applied** when the race ends.
+- **Report for every race and qualifying session**: a text file with a per-driver summary (points, offs, contacts, penalties, served and time), the order or corrected result and every notice, in `Documents\Assetto Corsa\logs\steward_informes`. Useful to review the race afterwards or to run a championship.
 - **Spanish and English**.
 
 ![Flags and penalties](docs/signals.png)
@@ -217,10 +218,12 @@ Report it in the [Issues](https://github.com/matipriv768-blip/Steward/issues) ta
 ## Project status and known limits
 
 - Tested in game by its author: offline against the AI at Spa (short rolling start in one and two rows, with up to 14 cars) and on a private server with one or two drivers (penalties, short rolling start, sending a disqualified driver to the pits, administrator, fixed interface and icons). Not tested on public servers or with large online grids. The online two-row start (script 1.12) and the formation radar are not tested in game yet.
-- The AI serving penalties on track, flags with several cars and the winner announcement are only verified with the test simulator in this repository. Reports are welcome.
+- In November 2026 the kerb fix (2.1), full course yellow, blue flag and AI contact warnings were tested in game against the AI. Versions 2.2 and 2.3, and driver penalties in them, are not tested in game yet.
+- The AI serving penalties on track, flags with several cars, the winner announcement and the session report are only verified with the test simulator in this repository. Reports are welcome.
 - Disqualification does not kick anyone from the server or change the game's own results table.
 - Everything runs on each driver's PC: the administrator key stops a regular driver, not someone who edits their own copy of the app.
 - Online, drivers without the app are not watched.
+- Online, each app only judges its own car: with heavy lag, two drivers may see the same contact differently. There is no central referee.
 - No pit exit line, DRS or safety car.
 
 ---

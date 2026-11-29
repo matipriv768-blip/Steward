@@ -1,7 +1,7 @@
 --[[
   STEWARD  -  comisario de carrera para Assetto Corsa (app Lua de Custom Shaders Patch)
   Antes se llamaba Comisario.
-  Version 2.2.0  -  offline (contra la IA) y online (con amigos que tengan la app)
+  Version 2.3.0  -  offline (contra la IA) y online (con amigos que tengan la app)
 
   Que hace:
     1. Limites de pista, velocidad en pits y salida en falso.
@@ -23,7 +23,7 @@
   Codigo propio, escrito desde cero. No usa codigo ni archivos de otros plugins.
 ]]
 
-local VERSION = '2.2.0'
+local VERSION = '2.3.0'
 
 -- ---------------------------------------------------------------------------
 -- 1. AJUSTES (se guardan solos entre sesiones)
@@ -412,12 +412,14 @@ local function announce(level, title, detail, lap, flagKind)
     pcall(function () ac.setMessage(plain(title), plain(detail or '')) end)
   end
   addLog((lap and ('V' .. lap .. '  ') or '') .. line)
+  if RS.repAdd then pcall(RS.repAdd, level, line, lap, 0) end
 end
 
 -- Evento menor o de la IA: solo lista del panel y archivo.
 local function note(level, text, lap, isAi)
   if not isAi or cfg.showAiEvents then pushEvent(level, text, lap, isAi) end
   addLog((lap and ('V' .. lap .. '  ') or '') .. text)
+  if RS.repAdd then pcall(RS.repAdd, level, text, lap, isAi and -1 or 0) end
 end
 
 -- ---------------------------------------------------------------------------
@@ -471,7 +473,15 @@ local function netQueue(tag, fn)
       end
     end
   end
-  if #net.outbox >= 12 then table.remove(net.outbox, 1) end
+  -- 2.3: si la fila esta llena se descarta el aviso mas antiguo, nunca una orden de bandera, el reglamento ni el estado
+  -- (esos tres no se repiten en la fila, asi que una fila llena siempre tiene avisos que sacar)
+  if #net.outbox >= 12 then
+    local drop = 1
+    for k, m in ipairs(net.outbox) do
+      if m.tag == 'note' then drop = k; break end
+    end
+    table.remove(net.outbox, drop)
+  end
   net.outbox[#net.outbox + 1] = { tag = tag, fn = fn }
 end
 
@@ -700,7 +710,13 @@ local function netUpdate(dt)
   net.sendTimer = net.sendTimer + dt
   if net.sendTimer >= 0.6 and #net.outbox > 0 then
     net.sendTimer = 0
-    local m = table.remove(net.outbox, 1)
+    -- 2.3: la orden de bandera (amarilla total, roja, verde) sale antes que todo lo que espera; despues, el reglamento
+    local ctlAt, rulesAt
+    for k, m in ipairs(net.outbox) do
+      if m.tag == 'ctl' then ctlAt = k end
+      if m.tag == 'rules' then rulesAt = k end
+    end
+    local m = table.remove(net.outbox, ctlAt or rulesAt or 1)
     pcall(m.fn)
   end
 end
@@ -2669,6 +2685,7 @@ local function finishRace(sim, car)
   addLog(string.format('RESUMEN  incidentes=%dx  salidas=%d  contactos=%d  trompos=%d  sanciones=%d  cumplidas=%d  tiempo=+%d s',
     d.points, d.tlCuts, d.contacts, d.spins, d.penCount, d.served, d.timePenalty))
   saveLog()
+  if RS.repAdd then RS.repAdd(0, nil); RS.repWrite() end
 end
 
 -- Lista de pilotos ordenada. Con la carrera terminada, el orden ya incluye las sanciones.
@@ -2701,6 +2718,87 @@ local function standings(sim)
     return x.pos < y.pos
   end)
   return rows, corrected
+end
+
+-- ---------------------------------------------------------------------------
+-- 2.3: INFORME DE LA SESION
+--   En carrera y clasificacion, Steward escribe un archivo aparte por sesion con lo que paso: resumen por piloto
+--   (puntos, salidas, contactos, sanciones, cumplidas, tiempo, descalificacion), el orden y la lista de avisos.
+--   Sirve para que un organizador revise la carrera despues. Va en Documentos\Assetto Corsa\logs\steward_informes
+--   (o en logs, si el juego no deja crear la carpeta) y se rehace cada pocos segundos, asi que queda aunque se
+--   cierre el juego. Se apaga junto con el registro (Mas > Guardar registro e informes en archivo).
+-- ---------------------------------------------------------------------------
+
+function RS.repWanted()
+  if not cfg.writeLog or not curSim then return false end
+  local t = curSim.raceSessionType
+  return t == ac.SessionType.Race or t == ac.SessionType.Qualify
+end
+
+-- Carpeta de los informes: se intenta crear steward_informes; si no se puede, van junto al registro.
+function RS.repFolder()
+  local base = ac.getFolder(ac.FolderID.Logs)
+  local dir = base .. '/steward_informes'
+  local ok = pcall(function ()
+    if not io.dirExists(dir) then io.createDir(dir) end
+    assert(io.dirExists(dir))
+  end)
+  return ok and dir or base
+end
+
+-- Agrega un aviso al informe. who: 0 = el piloto de este PC; -1 = otro piloto o la IA (el texto ya trae el nombre).
+function RS.repAdd(level, text, lap, who)
+  if not RS.repWanted() then return end
+  local r = RS.rep
+  if not r then
+    local kind = curSim.raceSessionType == ac.SessionType.Race and 'carrera' or 'clasificacion'
+    local track = tostring(ac.getTrackID() or 'pista'):gsub('[^%w%-_]', '_')
+    r = { rows = {}, dirty = true, began = os.date('%Y-%m-%d %H:%M'), session = sessionName(curSim),
+      file = RS.repFolder() .. '/' .. os.date('%Y-%m-%d_%H-%M-%S') .. '_' .. kind .. '_' .. track .. '.txt' }
+    RS.rep = r
+  end
+  if text then
+    if #r.rows >= 3000 then table.remove(r.rows, 1) end
+    r.rows[#r.rows + 1] = { t = os.date('%H:%M:%S'), lap = lap, level = level, text = text, own = who == 0 }
+  end
+  r.dirty = true
+end
+
+function RS.repWrite()
+  local r = RS.rep
+  if not r or not r.dirty or not cfg.writeLog or not curSim then return end
+  r.dirty = false
+  local okName, me = pcall(ac.getDriverName, 0)
+  me = (okName and me and me ~= '') and me or tr('Tú')
+  local L = {}
+  L[#L + 1] = tr('STEWARD %s - INFORME DE LA SESIÓN', VERSION)
+  L[#L + 1] = string.rep('=', 60)
+  L[#L + 1] = tr('Sesión: %s   Empezó: %s   Actualizado: %s', r.session, r.began, os.date('%H:%M:%S'))
+  L[#L + 1] = tr('Pista: %s   Auto: %s', tostring(ac.getTrackID()), tostring(ac.getCarID(0)))
+  L[#L + 1] = tr('Escrito por el Steward de: %s', me) .. (online and tr('  (online: cada piloto ve sus propias sanciones; las de los demás, por lo que avisan sus apps)') or '')
+  if net.rulesFrom then L[#L + 1] = tr('Reglamento: el de %s, director de carrera', net.rulesFrom) end
+  L[#L + 1] = ''
+  local rows, corrected = standings(curSim)
+  L[#L + 1] = corrected and tr('RESULTADO CON LAS SANCIONES APLICADAS') or tr('ORDEN EN PISTA (todavía sin corregir)')
+  L[#L + 1] = string.format('%-4s %-24s %5s %7s %9s %9s %9s %7s  %s', tr('Pos'), tr('Piloto'), tr('Inc'), tr('Salidas'),
+    tr('Contactos'), tr('Sanciones'), tr('Cumplidas'), tr('Tiempo'), tr('Nota'))
+  for n, row in ipairs(rows) do
+    local d = row.d
+    local name = row.i == 0 and me or driverName(row.i)
+    local extra = {}
+    if d.dq then extra[#extra + 1] = tr('DESCALIFICADO') end
+    if row.noApp then extra[#extra + 1] = tr('sin app') end
+    if row.pending then extra[#extra + 1] = tr('sanción pendiente') end
+    L[#L + 1] = string.format('%-4s %-24s %4dx %7d %9d %9d %9d %7s  %s', tostring(n), name, d.points or 0,
+      d.tlCuts or 0, d.contacts or 0, d.penCount or 0, d.served or 0, '+' .. (d.timePenalty or 0) .. 's',
+      table.concat(extra, ', '))
+  end
+  L[#L + 1] = ''
+  L[#L + 1] = tr('AVISOS (%s)', #r.rows)
+  for _, e in ipairs(r.rows) do
+    L[#L + 1] = string.format('%s  %-4s %s%s', e.t, e.lap and ('V' .. e.lap) or '', e.own and (me .. ': ') or '', e.text)
+  end
+  pcall(function () io.save(r.file, table.concat(L, '\r\n') .. '\r\n') end)
 end
 
 -- Ganador de la carrera, con las sanciones ya aplicadas. Se anuncia cuando todos cruzaron la meta
@@ -2890,6 +2988,7 @@ local function step(dt)
   if logSaveTimer > 5 then
     logSaveTimer = 0
     saveLog()
+    RS.repWrite()
   end
 end
 
@@ -2898,14 +2997,24 @@ function script.update(dt)
   if not ok and lastError ~= tostring(err) then
     lastError = tostring(err)
     addLog('ERROR: ' .. lastError)
+    -- 2.3: el primer error de la sesion tambien se avisa en pantalla, porque las reglas que vienen despues pueden
+    -- quedar sin revisarse; antes solo se veia en la ventana Steward y en el registro
+    if not RS.errWarned then
+      RS.errWarned = true
+      pcall(announce, 1, tr('STEWARD: ERROR INTERNO'),
+        tr('Algunas reglas pueden no funcionar. El detalle quedó en steward_log.txt'))
+    end
     saveLog()
   end
 end
 
 ac.onSessionStart(function ()
   saveLog()
+  pcall(RS.repWrite)                   -- 2.3: el informe de la sesion que termina queda cerrado con su ultimo estado
+  RS.rep = nil
   releaseAllAi()
   resetSession()
+  lastError, RS.errWarned = nil, nil   -- 2.3: un error que se repite en la sesion nueva se vuelve a avisar
   local okSim, sim = pcall(ac.getSim)
   addLog('--- Nueva sesión: ' .. (okSim and sessionName(sim) or '?') ..
     '  pista=' .. tostring(ac.getTrackID()) .. '  auto=' .. tostring(ac.getCarID(0)) ..
@@ -4839,8 +4948,9 @@ function W.tabMore(all)
   drawTrackPhysics()
 
   W.section(tr('Registro'))
-  W.check(tr('Guardar registro en archivo'), 'writeLog', tr('Sirve para revisar qué pasó en una carrera o para reportar un error.'))
+  W.check(tr('Guardar registro e informes en archivo'), 'writeLog', tr('Sirve para revisar qué pasó en una carrera o para reportar un error. En carrera y clasificación también guarda un informe de la sesión en logs/steward_informes.'))
   W.hint(logPath())
+  W.hint(tr('Informes: %s', ac.getFolder(ac.FolderID.Logs) .. '/steward_informes'))
 
   W.section(tr('Pruebas'))
   W.hint(tr('Botones para ver cada sanción sin cometer la falta:'))
@@ -5182,6 +5292,23 @@ EN[' - sanciones activas'] = ' - penalties active'
 EN[' - solo se invalida la vuelta'] = ' - laps are only invalidated'
 EN[' - solo se cuenta, sin sanciones'] = ' - only counting, no penalties'
 EN['Error interno (envíaselo a quien te ayuda):'] = 'Internal error (send it to whoever helps you):'
+EN['STEWARD: ERROR INTERNO'] = 'STEWARD: INTERNAL ERROR'
+EN['STEWARD %s - INFORME DE LA SESIÓN'] = 'STEWARD %s - SESSION REPORT'
+EN['Sesión: %s   Empezó: %s   Actualizado: %s'] = 'Session: %s   Started: %s   Updated: %s'
+EN['Pista: %s   Auto: %s'] = 'Track: %s   Car: %s'
+EN['Escrito por el Steward de: %s'] = 'Written by the Steward of: %s'
+EN['  (online: cada piloto ve sus propias sanciones; las de los demás, por lo que avisan sus apps)'] = '  (online: each driver sees their own penalties; other drivers\' come from what their apps report)'
+EN['Reglamento: el de %s, director de carrera'] = 'Rules: those of %s, race director'
+EN['RESULTADO CON LAS SANCIONES APLICADAS'] = 'RESULT WITH PENALTIES APPLIED'
+EN['ORDEN EN PISTA (todavía sin corregir)'] = 'ORDER ON TRACK (not corrected yet)'
+EN['Pos'] = 'Pos'
+EN['Inc'] = 'Inc'
+EN['Salidas'] = 'Offs'
+EN['Cumplidas'] = 'Served'
+EN['Nota'] = 'Note'
+EN['sanción pendiente'] = 'penalty pending'
+EN['AVISOS (%s)'] = 'NOTICES (%s)'
+EN['Algunas reglas pueden no funcionar. El detalle quedó en steward_log.txt'] = 'Some rules may not work. The details are in steward_log.txt'
 EN['Bandera:'] = 'Flag:'
 EN['pista libre'] = 'track clear'
 EN['Amarilla total'] = 'Full course yellow'
@@ -5501,8 +5628,9 @@ EN['Drive-through de la IA: mandarla a pits de verdad'] = 'AI drive-through: rea
 EN['Si la IA no puede cumplirlo'] = 'If the AI cannot serve it'
 EN['Mostrar los incidentes de los demás en el panel'] = "Show other drivers' incidents in the panel"
 EN['Registro'] = 'Log'
-EN['Guardar registro en archivo'] = 'Save the log to a file'
-EN['Sirve para revisar qué pasó en una carrera o para reportar un error.'] = 'Useful to review what happened in a race or to report a bug.'
+EN['Guardar registro e informes en archivo'] = 'Save the log and reports to files'
+EN['Informes: %s'] = 'Reports: %s'
+EN['Sirve para revisar qué pasó en una carrera o para reportar un error. En carrera y clasificación también guarda un informe de la sesión en logs/steward_informes.'] = 'Useful to review what happened in a race or to report a bug. In races and qualifying it also saves a session report in logs/steward_informes.'
 EN['Pruebas'] = 'Tests'
 EN['Botones para ver cada sanción sin cometer la falta:'] = 'Buttons to see each penalty without committing the offence:'
 EN['Aviso'] = 'Warning'

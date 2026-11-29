@@ -1,4 +1,4 @@
-STEWARD 2.0.0 (antes Comisario)
+STEWARD 2.3.0 (antes Comisario)
 Steward: comisario de carrera para Assetto Corsa. Offline (contra la IA) y online
 (con amigos que tengan la app instalada).
 
@@ -31,7 +31,7 @@ AJUSTES E IDIOMA
   finas en cada pestana.
 - Pestanas: Inicio (resumen del reglamento, online), Largada, Pista (limites y
   pits), Contactos, Sanciones (duraciones y puntos de incidente), Banderas,
-  Pantalla (estilo Cristal, Medianoche, claro o sin fondo; tamano, lugar y visibilidad de cada indicador) y Mas (IA, registro, pruebas).
+  Pantalla (estilo Cristal, Medianoche, claro o sin fondo; tamano, lugar y visibilidad de cada indicador) y Mas (IA, registro e informes, pruebas).
 
 Instalacion manual: copia la carpeta "apps" del zip dentro de la carpeta
 "assettocorsa" (la del juego en Steam).
@@ -252,6 +252,14 @@ Todo queda anotado en:
 Documentos\Assetto Corsa\logs\steward_log.txt
 Cada contacto queda con su velocidad relativa, lo que sirve para ajustar los
 umbrales de roce y choque.
+
+INFORME DE LA SESION (desde la 2.3)
+En cada carrera y clasificacion queda un archivo aparte en:
+Documentos\Assetto Corsa\logs\steward_informes
+Trae el resumen por piloto (puntos, salidas, contactos, sanciones, cumplidas y
+tiempo), el orden o el resultado corregido y todos los avisos. Se actualiza
+cada pocos segundos, asi que queda aunque se cierre el juego. Se apaga junto con
+el registro, en Mas > Guardar registro e informes en archivo.
 
 LIMITES CONOCIDOS
 - Online, con mucho lag dos apps pueden ver un mismo contacto de forma
