@@ -2,6 +2,13 @@
 
 Escrito el 10 de noviembre de 2026, al pasar el proyecto a una sesión nueva. `CLAUDE.md` tiene las reglas fijas del código. Este archivo cuenta en qué estado quedó todo, qué se decidió y por qué, qué falta y qué trampas ya se pisaron. Léelos los dos antes de tocar algo.
 
+## 0. Lo primero en una sesión nueva
+
+1. Lee este archivo y `CLAUDE.md` completos.
+2. Corre las cuatro pruebas (sección 6) para confirmar que todo parte en verde.
+3. Antes de cambiar código, dile a Matías en pocas líneas en qué estado está el proyecto y qué falta, y pregúntale qué quiere hacer.
+4. Lo siguiente acordado (29 nov 2026): que Matías pruebe la 2.3.0 en el juego. Pídele que revise si aparece la carpeta `Documentos\Assetto Corsa\logs\steward_informes` con el informe de la carrera, y que te mande `steward_log.txt` si algo falla. Recién después viene dividir `Steward.lua` en módulos.
+
 ## 1. Qué es y en qué estado está
 
 Steward es una app Lua para Assetto Corsa con Custom Shaders Patch (CSP), hecha por Matías desde cero. Antes se llamaba Comisario. Hace de comisario de carrera, offline y online:
@@ -22,7 +29,7 @@ Steward es una app Lua para Assetto Corsa con Custom Shaders Patch (CSP), hecha 
 | Script del servidor | 1.14, sin cambios desde la 2.0. Vive en su gist. |
 | Pruebas | 519 traducciones, 222/222, 22/22 y 42/42. GitHub Actions las pasa en verde. |
 | Sitio web | https://matipriv768-blip.github.io/Steward/ (sale de `docs/`). Todavía muestra el diseño de la 2.0. |
-| Respaldo | Rama `respaldo-2026-11-10` en GitHub, más un zip con el historial completo (ver 11). |
+| Respaldo | Ramas `respaldo-2026-11-10` (antes de la 2.3) y `respaldo-2026-11-29` (la 2.3.0) en GitHub, más un zip con el historial completo en su PC (ver 11). |
 
 ## 2. Cómo trabajar con Matías
 
@@ -192,7 +199,8 @@ python3 herramientas/empaquetar.py                          # crea Steward-<vers
 
 ## 11. Respaldo del 10 de noviembre de 2026
 
-- En GitHub: la rama `respaldo-2026-11-10` guarda el estado exacto de este traspaso. Para volver ahí: `git checkout respaldo-2026-11-10`. Es una rama y no un tag porque desde la sesión en la nube GitHub no dejó subir tags; no la borres ni le hagas commits.
+- En GitHub: la rama `respaldo-2026-11-29` guarda la 2.3.0 tal como quedó al pasar el proyecto a Claude Code; `respaldo-2026-11-10` guarda el estado anterior, la 2.2.0. Ninguna de las dos se toca.
+- La rama `respaldo-2026-11-10` guarda el estado del primer traspaso. Para volver ahí: `git checkout respaldo-2026-11-10`. Es una rama y no un tag porque desde la sesión en la nube GitHub no dejó subir tags; no la borres ni le hagas commits.
 - En su PC: `C:\Users\Cerix\Documents\Assetto Corsa\Steward respaldo 2026-11-10\`. Ahí están:
   - `Steward-respaldo-2026-11-10.zip`, con el repo completo, su historial (`steward.bundle`, se restaura con `git clone steward.bundle Steward`) y el zip de la 2.2.0;
   - una copia de sus ajustes (`Steward.ini`), para devolverla a `cfg\extension\state\lua\app\` si se pierden.
