@@ -1,6 +1,7 @@
 # Cambios
 
-## 2.3.0 — Estilo Resistencia
+## 2.4.0 — Estilo Resistencia
+Junta la 2.3.0 de estabilidad con el estilo nuevo. No cambia ninguna regla.
 - Estilo nuevo **Resistencia**, de fábrica: indicadores al estilo de las transmisiones de carreras de resistencia. Bloques negros de esquinas rectas con el borde derecho inclinado, una línea roja arriba, una franja del color del aviso a la izquierda y títulos en mayúsculas con letra angosta e inclinada (Barlow Condensed cursiva, licencia OFL, viene dentro de la app; la letra oficial del campeonato es privada).
 - Las ventanas (Steward, clasificación y ajustes) y el mapa para acomodar los indicadores pasan a negro y rojo con este estilo.
 - Cristal, Medianoche, Claro y Sin fondo siguen disponibles en Pantalla > Estilo. Al actualizar, todos pasan una vez a Resistencia.
@@ -11,15 +12,20 @@
 - Descalificado offline: si la pista no deja que la app controle el auto, el aviso ya no dice "Auto retenido en pits" sino "Regresa a pits. Tus vueltas ya no cuentan". En la clasificación el descalificado queda último y no puede ganar, igual que antes.
 - Una sola palabra para la partida: "largada" (largada lanzada, parada, corta y en falso) en la app, los ajustes, el script del servidor y los documentos. "Salida" queda solo para las salidas de pista.
 - Script del servidor 1.15: mismos cambios de texto ("LARGADA LANZADA", "Mantén la posición hasta la bandera verde"). Las reglas no cambian. Hay que pegarlo de nuevo en el gist.
-
-## 2.2.1 — Textos más claros
 - Corregido: en el mapa para acomodar los indicadores y en los avisos con nombres de pilotos, las letras con tilde quedaban en minúscula ("SANCIóN").
 - La barra de estado dice "INCIDENTES 0x / 17" en vez de "INC 0x / 17".
 - En Sanciones, los deslizadores de puntos de incidente muestran "Nunca" cuando están en 0.
 - Textos de los ajustes más claros: "A más velocidad, sanción más dura" (antes "Sanción según la velocidad"), "Mostrar indicadores de ejemplo para acomodarlos" y los botones de prueba "Levantar el pie".
 - El LEEME del zip y el sitio web ya no nombran una versión vieja del archivo.
 - Las vistas previas de prueba funcionan también en Windows.
-- Sin cambios en las reglas ni en el script del servidor (sigue en 1.14).
+- Incluye todo lo de la 2.3.0: la orden de bandera online que no se pierde, el informe de la sesión y el aviso de error interno.
+
+## 2.3.0 — Más estable
+Versión de estabilidad: no cambia ninguna regla ni el script del servidor (sigue en 1.14).
+- Online, la orden de bandera del director (amarilla total, roja, verde) ya no se puede perder. Los mensajes entre apps salen de a uno cada 0,6 s desde una fila de 12. Antes, si una montonera llenaba la fila de avisos, se borraba el mensaje más antiguo aunque fuera la bandera roja, que recién se repetía 5 s después. Ahora se descarta el aviso más antiguo, nunca una orden de bandera, el reglamento ni el estado, y la orden de bandera sale antes que todo lo que espera.
+- Informe de la sesión: en cada carrera y clasificación queda un archivo de texto en `Documentos\Assetto Corsa\logs\steward_informes`, con el resumen por piloto (puntos, salidas, contactos, sanciones, cumplidas y tiempo), el orden o el resultado corregido y todos los avisos. Se rehace cada pocos segundos, así que queda aunque se cierre el juego. Se apaga junto con el registro (Más > Guardar registro e informes en archivo).
+- Si la app tiene un error interno, ahora lo avisa una vez en pantalla ("STEWARD: ERROR INTERNO"). Antes solo se veía en la ventana Steward y en el registro, y algunas reglas podían quedar sin revisarse sin que el piloto lo supiera.
+- Documentación: el README dice qué se probó en el juego en noviembre de 2026 y qué no, y que online cada app juzga solo a su propio auto.
 
 ## 2.2.0 — Estilo Cristal
 - Estilo nuevo **Cristal**, de fábrica: tarjetas de vidrio oscuro translúcidas con esquinas bien redondeadas, un brillo rojo F1 que baja desde arriba como vidrio iluminado, borde fino rojizo, letra Saira (cuadrada y ancha, al estilo de las transmisiones y juegos de F1; la letra oficial de la F1 es privada y no se puede incluir), el rombo de la marca en rojo y barras de progreso con franjas diagonales.

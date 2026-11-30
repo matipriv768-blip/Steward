@@ -422,6 +422,47 @@ def s21(a, b):
     return clean and a.do('return SRV.appDq') == 1 and a.do('return SRV.appLimit') == 50 and b.do('return SRV.appDq') == 0
 scenario('descalificado online: la app le avisa al script para que lo mande a pits', s21)
 
+def find_internals(p, names):
+    """Busca variables internas de la app (por ejemplo la fila de mensajes) recorriendo las funciones de script.update.
+    Solo para pruebas: la app no expone nada para esto."""
+    p.do('''
+      INNER = {}
+      local wanted, seen = {}, {}
+      for _, n in ipairs({%s}) do wanted[n] = true end
+      local function walk(f, depth)
+        if seen[f] or depth > 8 then return end
+        seen[f] = true
+        local i = 1
+        while true do
+          local n, v = debug.getupvalue(f, i)
+          if not n then break end
+          if wanted[n] and INNER[n] == nil then INNER[n] = v end
+          if type(v) == 'function' then walk(v, depth + 1) end
+          i = i + 1
+        end
+      end
+      walk(script.update, 0)
+    ''' % ','.join("'%s'" % n for n in names))
+
+
+def s22(a, b):
+    # una montonera llena la fila de avisos justo cuando el director saca la roja: la orden no se pierde y sale primero
+    for p_ in (a, b):
+        p_.do("T.cfg.flEnabled = true; T.sim.timeToSessionStart = -20000")
+    a.do("T.cfg.director = true")
+    both(a, b, 8)
+    find_internals(a, ['net', 'netQueue'])
+    a.do("DUMMY = 0; for n = 1, 5 do INNER.netQueue('note', function () DUMMY = DUMMY + 1 end) end")
+    # la roja entra a la fila justo despues de un envio, asi que tiene que esperar su turno
+    a.do("T.clickButton = 'Roja'; script.windowMain(0.016); T.clickButton = nil; INNER.net.sendTimer = 0; run(0.02)")
+    queued = a.do("for _, m in ipairs(INNER.net.outbox) do if m.tag == 'ctl' then return true end end return false")
+    a.do("for n = 1, 12 do INNER.netQueue('note', function () DUMMY = DUMMY + 1 end) end")
+    kept = a.do("for _, m in ipairs(INNER.net.outbox) do if m.tag == 'ctl' then return true end end return false")
+    full = a.do('return #INNER.net.outbox') == 12
+    both(a, b, 0.7)
+    return queued and kept and full and 'BANDERA ROJA' in b.do('return lastMsg()')
+scenario('online: con la fila de avisos llena, la bandera roja del director no se pierde y sale primero', s22)
+
 fails = 0
 for name, ok, err in results:
     print(('OK    ' if ok else 'FALLA ') + name + (('\n        -> ' + err) if err else ''))

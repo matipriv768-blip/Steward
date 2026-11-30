@@ -30,6 +30,19 @@ scenario('carga y dibuja las tres ventanas sin errores', '''
   return T.uiCalls > 40 and not logText():find('ERROR')
 ''')
 
+scenario('un error interno se avisa una vez en pantalla, queda en el registro y se vuelve a avisar en la sesion siguiente', '''
+  local c = place(0, 0, 150)
+  run(1)
+  c.speedKmh = {}                 -- dato roto: hace fallar la revision de cada cuadro
+  run(2)
+  local first = msgCount('ERROR INTERNO') == 1 and logText():find('ERROR: ') ~= nil
+  run(3)
+  local once = msgCount('ERROR INTERNO') == 1
+  newSession()                    -- la sesion nueva trae autos nuevos: se rompe otra vez el dato
+  place(0, 0, 150); run(1); T.cars[0].speedKmh = {}; run(1)
+  return first and once and msgCount('ERROR INTERNO') == 1 and not T.messageNotAscii
+''')
+
 scenario('el mensaje grande del juego nunca lleva tildes (su fuente puede no tenerlas)', '''
   local c = place(0, 0, 150); c.gas = 1
   for n = 1, 4 do c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(4) end
@@ -301,6 +314,55 @@ scenario('clasificacion corregida: la IA que gano en pista pierde el puesto por 
   local s = screen()
   local you, rival = s:find('TU'), s:find('Piloto1 |', 1, true)
   return s:find('corregida') ~= nil and you ~= nil and rival ~= nil and you < rival and s:find('ganador') ~= nil
+''')
+
+# ---------------------------------------------------------------- informe de la sesion (2.3)
+scenario('informe: la carrera deja un archivo con el resumen por piloto, los avisos y el resultado corregido', '''
+  T.names = { [0] = 'Matias', [1] = 'Rossi', [2] = 'Senna' }
+  local c = place(0, 0, 150); c.gas = 1
+  for n = 1, 2 do c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(4) end
+  run(6)
+  local file, text
+  for path, data in pairs(T.saved) do
+    if path:find('^C:/logs/steward_informes/.*_carrera_pista_test%.txt$') then file, text = path, fold(data) end
+  end
+  if not text then return false end
+  local during = text:find('INFORME DE LA SESION') and text:find('ORDEN EN PISTA') and text:find('Matias%s+2x%s+2')
+    and text:find('Matias: AVISO 1/3 LIMITES DE PISTA') and text:find('AVISOS %(2%)')
+  c.lapCount = 5; c.isRaceFinished = true; run(6)
+  local final = fold(T.saved[file])
+  return during and final:find('RESULTADO CON LAS SANCIONES APLICADAS') ~= nil and final:find('CARRERA TERMINADA') ~= nil
+''')
+
+scenario('informe: en practica no se escribe, y con el registro apagado tampoco', '''
+  T.sim.raceSessionType = 1
+  local c = place(0, 0, 150); c.gas = 1
+  c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(6)
+  local practice = true
+  for path in pairs(T.saved) do if path:find('informe') or path:find('steward_informes') then practice = false end end
+  T.sim.raceSessionType = 3; T.cfg.writeLog = false
+  c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(6)
+  for path in pairs(T.saved) do if path:find('steward_informes') then return false end end
+  return practice
+''')
+
+scenario('informe: si el juego no deja crear la carpeta, va junto al registro; cada sesion tiene su archivo', '''
+  T.noDirs = true
+  local c = place(0, 0, 150); c.gas = 1
+  c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(6)
+  newSession()
+  T.sim.raceSessionType = 2
+  c = place(0, 0, 150); c.gas = 1
+  c.wheelsOutside = 4; run(1); c.wheelsOutside = 0; run(6)
+  local race, qualy = 0, 0
+  for path in pairs(T.saved) do
+    if path:find('^C:/logs/[^/]*_carrera_pista_test%.txt$') then race = race + 1 end
+    if path:find('^C:/logs/[^/]*_clasificacion_pista_test%.txt$') then qualy = qualy + 1 end
+  end
+  local raceText
+  for path, data in pairs(T.saved) do if path:find('_carrera_') then raceText = fold(data) end end
+  -- el informe de la carrera, cerrado al empezar la clasificacion, sigue diciendo Carrera
+  return race == 1 and qualy == 1 and raceText:find('Sesion: Carrera') ~= nil and not logText():find('ERROR')
 ''')
 
 scenario('corte forzado: usa la fisica solo si el juego lo permite', '''
